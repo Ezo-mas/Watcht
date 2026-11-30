@@ -322,7 +322,8 @@ Each milestone ends with something runnable and is merged to `main` before the n
 - **Done when:** everything the legacy app could do works in the new one.
 - **Status: in progress.** Slice 1 (watch events and tracking, PR #28), slice 2 (marking and history, PR #29), and the title and show page UI passes (PRs #30–#31) are merged. [Historical decisions and slice notes](decisions/m4.md).
 - Remaining slices: (3) watchlist and ratings, from tables to pages; (4) `user_settings` (time zone), server-side show progress, and the settings page; (5) the dashboard with widgets, saved layout, day-based stats, the phone tab bar, and the first Playwright tests; (6) local library search with FTS5. The legacy app's recommendations and social feed blocks aren't ported; title-page recommendations remain wanted.
-- For slice 4: server-side show progress should count listed episodes only; settle with the maintainer whether the total is listed or aired episodes. The current browser calculation can count missing or unaired episodes and has related season removal limitations, detailed in the [M4 record](decisions/m4.md).
+- UI work should match the intended design as it is built, with deliberate placeholders for future functionality; review finding 9 does not change this workflow or require removing placeholders (maintainer decision, 2026-11-30).
+- For slice 4: server-side show progress counts currently aired, listed episodes; specials stay separate (maintainer decision, 2026-11-30). Exclude missing episodes and missing or not-found seasons, and use the same eligible episodes for the watched count and total. Preserve the existing air-date cutoff unless separately changed. The current browser calculation and season removal limitations are detailed in the [M4 record](decisions/m4.md); see also the [review follow-up](decisions/review-follow-up.md).
 - For M5: removing an imported watch frees its `source_event_id`, so importing again restores it.
 - For M7: include the server's ID in each Jellyfin or Plex `source_event_id` when multiple servers are supported; repeated IDs naming another item are treated as duplicates. Webhooks must cap payload size and strip tokens before calling `Record`; add the 85% or marked-played completion rule inside `tracking.Record`.
 - For M9: Letterboxd dates need date-only handling. The current `Event.DateOnly` takes the UTC date of `WatchedAt`, and its noon-UTC future check can reject today's date; settle a date-aware API and check before import. See the [M4 record](decisions/m4.md).
@@ -334,6 +335,7 @@ Brought forward so the maintainer's real history is in watcht before v0.1, which
 - Trakt export importer, building on the file mapping in `docs/trakt-import-scope.md`: watchlist, history, ratings. Progress is derived, not imported.
 - Episodes resolved to TMDB episode IDs; anything unmatched goes to a review list instead of being guessed.
 - Import UI with progress and an error report, tracked in `import_runs`. Re-running an import is idempotent.
+- Before importing real history, implement and verify daily database backups with retention (brought forward from M6; maintainer decision, 2026-11-30). Choose retention limits and prove restore works before using the real export. Pre-migration snapshot retention remains a separate decision.
 - **Done when:** a real Trakt export imports cleanly and the dashboard, history, and progress match Trakt.
 
 ### M6: Packaging and first release
@@ -343,7 +345,7 @@ Brought forward so the maintainer's real history is in watcht before v0.1, which
   `0600` file modes do not provide that guarantee on Windows. Include this
   requirement in the self-hosting docs.
 - Compose file, multi-arch images published to GHCR, release binaries, sample systemd unit.
-- Daily backup job with retention.
+- Document and verify the daily backup job and retention implemented before M5's real import.
 - Self-hosting docs: install, file permissions, reverse proxy, backups, upgrading.
 - GitHub repo page: publish `v0.1.0` as a GitHub release (notes, binaries, image tags), add a social preview image, and set the homepage link once there's a docs site or demo to point to. The description and topics are already set (2026-10-29).
 - **Done when:** `docker compose up` on a clean machine gives a working instance. Tag `v0.1.0`; the migration policy switches to forward-only.
