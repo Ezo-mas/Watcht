@@ -21,9 +21,10 @@ import (
 type Deps struct {
 	Logger *slog.Logger
 	// Catalog and Search are nil when TMDB is not configured.
-	Catalog  Catalog
-	Search   CatalogSearch
-	Tracking Tracking
+	Catalog   Catalog
+	Search    CatalogSearch
+	Tracking  Tracking
+	Watchlist Watchlist
 	// WebUI serves the single-page app for every path that isn't an API
 	// route or the health check.
 	WebUI http.Handler
@@ -73,6 +74,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 	authAPI.registerTokens(api)
 	(&catalogHandlers{auth: authAPI, catalog: d.Catalog, search: d.Search}).register(api)
 	(&trackingHandlers{auth: authAPI, tracking: d.Tracking}).register(api)
+	(&watchlistHandlers{auth: authAPI, watchlist: d.Watchlist}).register(api)
 
 	mux := http.NewServeMux()
 
