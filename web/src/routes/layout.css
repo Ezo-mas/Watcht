@@ -49,6 +49,7 @@
 	--color-watched-part: #2c4428;
 	--color-on-watched-part: #a3c48f;
 	--color-listed: #2b6f86;
+	--color-on-listed: #ffffff;
 	/* TMDB's logo: their rules allow pure black or white (or brand colours). */
 	--color-tmdb-logo: #000000;
 	/*
@@ -89,6 +90,7 @@
 		--color-watched-part: #435941;
 		--color-on-watched-part: #b5d3a1;
 		--color-listed: #8cc7d9;
+		--color-on-listed: #0e1712;
 		--color-tmdb-logo: #ffffff;
 		--color-strip: #223428;
 	}

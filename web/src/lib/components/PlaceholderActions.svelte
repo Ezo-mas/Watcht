@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
+	import type { WatchlistKind } from '#lib/api/types.js';
+	import WatchlistButton from './WatchlistButton.svelte';
+	import ListChooser from './ListChooser.svelte';
 
 	// The action column's other actions, shown so the column has its final
 	// shape: watchlist and rating (M4 slice 3) and where to watch (in the
@@ -7,7 +10,13 @@
 	// inert, focusable with aria-disabled and described as coming later.
 	// Nothing for features that aren't planned.
 
-	let { class: className }: { class?: ClassValue } = $props();
+	let {
+		class: className,
+		watchlist
+	}: {
+		class?: ClassValue;
+		watchlist?: { kind: WatchlistKind; tmdbId: number; title: string };
+	} = $props();
 
 	const id = $props.id();
 
@@ -29,7 +38,8 @@
 
 <div class={['flex flex-col gap-2', className]}>
 	<span id="{id}-later" hidden>Coming in a later update</span>
-	{#each actions as action (action.label)}
+	{#if watchlist}<WatchlistButton {...watchlist} /><ListChooser {...watchlist} />{/if}
+	{#each actions.filter((a) => !watchlist || a.label !== 'Add to watchlist') as action (action.label)}
 		<button
 			type="button"
 			aria-disabled="true"

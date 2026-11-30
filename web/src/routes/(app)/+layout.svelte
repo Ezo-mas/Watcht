@@ -8,10 +8,13 @@
 	import UserMenu from '#lib/components/UserMenu.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { searchOverlay } from '#lib/search-overlay.svelte.js';
+	import { provideWatchlist } from '#lib/watchlist.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	const watchlist = provideWatchlist();
 	const user = $derived(data.session.user);
+	$effect(() => watchlist.setOwner(user?.id ?? null));
 
 	// Title pages start with a full-width hero, so they lay out their own
 	// width; every other page gets the usual centred column.
@@ -24,7 +27,10 @@
 	]);
 	const fullBleed = $derived(!page.error && titleRoutes.has(page.route.id ?? ''));
 
-	const navLinks = [{ href: resolve('/(app)/history'), label: 'History' }];
+	const navLinks = [
+		{ href: resolve('/(app)/history'), label: 'History' },
+		{ href: resolve('/(app)/watchlist'), label: 'Watchlist' }
+	];
 
 	function current(href: string): 'page' | undefined {
 		const path = page.url.pathname;

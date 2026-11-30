@@ -144,5 +144,8 @@
 			<Button variant="quiet" busy={retrying} onclick={retry}>Try again</Button>
 		</div>
 	{/if}
-	<PlaceholderActions class="mt-4" />
+	<PlaceholderActions
+		class="mt-4"
+		watchlist={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }}
+	/>
 </section>

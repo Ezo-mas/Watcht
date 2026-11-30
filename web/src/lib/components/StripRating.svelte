@@ -2,15 +2,20 @@
 	interface Props {
 		/** TMDB's score as a percentage ("67%", tmdbPercent). */
 		rating: string;
+		/** Leaves room for the watchlist's three phone controls without shrinking their tap targets. */
+		dense?: boolean;
 	}
 
-	let { rating }: Props = $props();
+	let { rating, dense = false }: Props = $props();
 </script>
 
 <!-- TMDB's score on a card's bar, at its right end: display only. -->
 <span
 	title="TMDB rating"
-	class="ml-auto flex items-center gap-1 pr-2 text-xs font-semibold text-on-screen tabular-nums"
+	class={[
+		'ml-auto flex items-center gap-1 text-xs font-semibold text-on-screen tabular-nums',
+		dense ? 'pr-1.5 sm:pr-2' : 'pr-2'
+	]}
 >
 	<svg
 		aria-hidden="true"
