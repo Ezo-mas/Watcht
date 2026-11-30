@@ -165,8 +165,22 @@ on the show and All episodes pages; `PlaceholderActions` under both;
 `PosterCard`, the poster, action bar, and caption card that `/history`
 and a show's seasons use and the watchlist and dashboard will reuse; its
 bar's classes are in `#lib/strip.js`, shared with the episode card's,
-and `StripWatchlist` and `StripRating` are the bar's watchlist
-placeholder and TMDB score; `WatchedCheck`, the
+and `StripWatchlist` and `StripRating` are the bar's bookmark/list actions
+and TMDB score; `WatchlistButton` and `ListChooser` provide the same
+watchlist and list-picker actions in title columns.
+Direct bookmark shortcuts are inert once saved; only the Watchlist row
+inside `ListChooser` passes `allowRemove` and offers confirmed removal.
+Keep the saved blue state distinct from loading, and never give the
+disabled shortcut a popover target. `WatchlistEdit` edits
+notes and order, and `WatchlistMark` marks a saved movie/show. Custom-list
+creation remains a deliberate placeholder. `WatchlistState` (the factory
+in `#lib/watchlist.svelte.js`) shares per-title reads within the app layout
+and clears them when the signed-in user changes; preserve its request
+generation and list-snapshot revision checks when adding mutations.
+`PosterCard` accepts an optional actions snippet for its cancellable
+touch-long-press shortcut: `CardActionsDialog` uses native `showModal`
+for the backdrop, inert background, and focus trap. Visible card actions
+remain available to tap and keyboard users. `WatchedCheck`, the
 card's watched check with its tooltip and remove-or-add menu, built on
 the Popover API and placed with `placeNear` from `#lib/anchor.js`;
 `/history`'s own placeholder toolbar is `HistoryToolbar` next to its page),

@@ -56,7 +56,8 @@ Pine and sage neutrals with a burnt orange accent. Both themes follow
 | `watched-hover` | `#3f6531` | `#76985f` | A hovered, focused, or open watched check on a poster card (a darker sage) |
 | `watched-part` | `#2c4428` | `#435941` | A partly watched check on the strip (a season card): a sage tint fill |
 | `on-watched-part` | `#a3c48f` | `#b5d3a1` | The check icon on `watched-part`: a light sage, since the strip is dark in both themes |
-| `listed` | `#2b6f86` | `#8cc7d9` | On the watchlist (M4 token: defined, not used yet) |
+| `listed` | `#2b6f86` | `#8cc7d9` | On the watchlist: title button text/tint, filled card bookmark and list squares |
+| `on-listed` | `#ffffff` | `#0e1712` | Icon on a filled `listed` square (the card strip is dark in both themes) |
 | `tmdb-logo` | `#000000` | `#ffffff` | Fill of TMDB's logo mask only (see Footer and attribution) |
 | `strip` | `#14201a` | `#223428` | The poster card's action bar: dark in both themes, lifted off the canvas in dark |
 
@@ -316,10 +317,14 @@ Season and episode pages).
     watched".
   - If the plays fail to load, the page still shows: "Mark as watched",
     and the error with "Try again".
-  - Under it, placeholders (`PlaceholderActions`): full-width quiet
-    buttons "Add to watchlist" and "Rate it" (M4 slice 3) and "Where to
-    watch" (backlog), 40 px, 8 px apart, each with an icon. Nothing for
-    features that aren't planned (favourites, lists, comments).
+  - Under it, 40 px buttons spaced 8 px apart: the bookmark-shaped
+    "Add to watchlist" (`WatchlistButton`), then the separate bulleted-list
+    "Add to list" (`ListChooser`). The watchlist button turns blue and
+    reads "On your watchlist" when listed; this direct shortcut is then
+    disabled and opens no menu. Removal is available through the list
+    chooser's Watchlist row. "Rate it" and "Where to watch"
+    remain deliberate placeholders. Episode/season-specific watchlist
+    placeholders stay inert: this slice stores movies and shows only.
 - **Plays menu** (`PlaysButton`, on the shared `MenuPopover` shell; see
   The watched check's tooltip and menu for its behaviour): 288 px, no
   header row (the button already shows the count; maintainer decision,
@@ -634,9 +639,10 @@ with a soft shadow.
   focusable with `aria-disabled="true"`, a name for what they will do,
   and a tooltip plus accessible description saying "Coming in a later
   update". No made-up data (counts, options) in or next to them. Used by
-  the poster card's watchlist button, the history toolbar, the action columns'
-  watchlist, rating, and where-to-watch buttons, the episode and season
-  cards' watchlist button, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
+  the history toolbar, the action columns' rating and where-to-watch
+  buttons, the episode and season
+  cards' watchlist button, the list chooser's "New list", the watchlist's
+  future filter/search/sort controls, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
   lists, and the title page's section filters
   (`PlaceholderFilter`, described by the section's "coming" line).
   Content that comes later is shown as static shapes on `raised` (no
@@ -793,10 +799,14 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     (`text-surface`). Hover, keyboard focus, and an open menu turn it
     `watched-hover`; it stays a check. Its name is "Breaking Bad S01E02:
     watched. History options", and it opens the history menu (below).
-  - Watchlist (`StripWatchlist`): shown greyed out (`on-screen-muted` at
-    40%, `aria-disabled`, not-allowed cursor, the reason in its name and
-    tooltip) until slice 3 builds it; then it fills `listed` when on the
-    list.
+  - Watchlist (`StripWatchlist`): a bookmark outline, followed by a separate
+    bulleted-list button. On movie/show cards both are icon-only, with
+    accessible names and tooltips matching the title-page actions. Listed
+    squares fill `listed` and use `on-listed` icons; the saved bookmark
+    shortcut is disabled, while the list icon remains actionable. Unlisted icons use
+    `on-screen-muted`. History episode cards target their parent show,
+    named explicitly. Season/episode-specific placeholders stay greyed
+    out until those targets are supported.
   - Rating (`StripRating`): a filled heart in `on-screen-accent` and
     TMDB's vote average as a percentage (`tmdbPercent`, 12 px 600
     `on-screen`), 8 px from the right edge, labelled "TMDB rating 67%"
@@ -872,6 +882,62 @@ would override the hidden state); style an inner wrapper.
 - **Results:** removing focuses the next card's check (the heading when
   nothing is left); adding closes the menu and returns focus to the check.
   The result is a toast (see Toasts); a failure stays in the open menu.
+
+## Watchlist (`/watchlist`)
+
+The maintainer's screenshots (2026-11-30) guide the structure, keeping
+watcht's palette and roomier spacing. A toolbar comes first (Media,
+Genre, sort, list search), then the Watchlist heading and search action,
+a muted description band, and the existing poster grid. Unsupported
+toolbar controls are explicit future placeholders. No invented totals or
+custom lists are shown.
+
+- Movies and shows only, ordered by saved position then original entry
+  ID. Captions show title, type/year, and position; notes sit under the
+  caption. The strip keeps a neutral "Mark watched" check (no watched
+  state is claimed without loading it), bookmark, list chooser, note/order
+  editor, and TMDB score. On a phone, controls are 40 px squares and the
+  note/order editor moves into the card actions dialog so the strip fits.
+- Marking a movie watched removes its row and watchlist membership after
+  the server succeeds, including a mark merged into existing history.
+  Marking a show retains its row. Pending episodes and other errors are
+  shown honestly through the existing tracking messages.
+- The note/order editor uses `MenuPopover`: a private note and numeric
+  position, save/cancel, inline errors. Lower positions appear first;
+  ties retain entry order. Reordering reloads the first page because page
+  boundaries change. Removal adjusts offset paging and moves focus to a
+  remaining card or the heading. A late list response cannot restore a
+  removed card.
+- Membership reads are shared by kind and TMDB ID within the authenticated
+  app layout. Loading, failed lookup, absent membership, listed, and busy
+  are distinct states. A failed lookup offers retry instead of pretending
+  the title is absent. Account changes clear the cache; late responses
+  from an earlier account are ignored.
+
+### List chooser and touch actions
+
+The bookmark is the watchlist shortcut. The separate list icon opens
+"Add to lists": Watchlist is functional with its current membership;
+"New list" is a named, inert future placeholder. Removing Watchlist
+membership is offered only by this chooser's functional Watchlist row,
+with confirmation. Direct bookmark buttons stay blue and inert once
+saved, without a loading cursor. Custom named lists are future work, with no tables or fake
+list entries added here.
+
+On phone/tablet cards, holding the poster or caption for 550 ms opens
+`CardActionsDialog`, a native modal dialog with the selected poster/title
+and applicable actions. The background dims and becomes inert; focus is
+trapped in the dialog. Tap outside or press Escape to close and restore
+focus to the card. Regular bookmark/list controls remain visible and
+keyboard accessible. Movement beyond 10 px, scroll, pointer cancellation,
+release, or leaving the card cancels a pending hold. Navigation is
+suppressed only after a hold actually opens the dialog; ordinary taps
+and scrolling keep their usual behavior. History offers its existing
+watch-history actions; watchlist cards offer Mark watched. Other
+features in the screenshots (check-in, library, favourites) are not added.
+The phone-only overflow button on the poster opens the same dialog as a
+tap/keyboard alternative; there is only one visible overflow button per
+phone card.
 
 ## Search overlay (`SearchOverlay`, `SearchView`)
 
@@ -1009,7 +1075,7 @@ Action results float as toasts and time out, the same everywhere
   start their hero under it. It
   holds the wordmark (dashboard),
   main nav, the Search control (field-styled, `/` hint), user menu
-  (initial, name, chevron). Page links (History now, Watchlist in M4)
+  (initial, name, chevron). Page links (History and Watchlist)
   sit after the wordmark as text links; the current one is `ink` and
   carries the wordmark's accent bar on the header's bottom edge. Search
   sits on the right.

@@ -137,6 +137,7 @@
 	function onkeydown(event: KeyboardEvent) {
 		if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || !menu) return;
 		const items = [...menu.querySelectorAll<HTMLElement>('[data-item]')];
+		if (items.length === 0) return;
 		const at = items.indexOf(document.activeElement as HTMLElement);
 		if (at === -1 && document.activeElement !== menu) return;
 		event.preventDefault();

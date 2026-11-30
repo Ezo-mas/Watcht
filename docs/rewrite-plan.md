@@ -322,6 +322,7 @@ Each milestone ends with something runnable and is merged to `main` before the n
 - **Done when:** everything the legacy app could do works in the new one.
 - **Status: in progress.** Slice 1 (watch events and tracking, PR #28), slice 2 (marking and history, PR #29), and the title and show page UI passes (PRs #30–#31) are merged. [Historical decisions and slice notes](decisions/m4.md).
 - Remaining slices: (3) watchlist and ratings, from tables to pages; (4) `user_settings` (time zone), server-side show progress, and the settings page; (5) the dashboard with widgets, saved layout, day-based stats, the phone tab bar, and the first Playwright tests; (6) local library search with FTS5. The legacy app's recommendations and social feed blocks aren't ported; title-page recommendations remain wanted.
+- Slice 3 is split into reviewable changes: (3a) watchlist, then (3b) ratings. Watchlist is built and reviewed, unmerged; ratings are next. Marking a movie watched removes it from the watchlist, while shows stay until manually removed (maintainer decision, 2026-11-30). [Scope, decisions, and verification](decisions/m4-watchlist.md).
 - UI work should match the intended design as it is built, with deliberate placeholders for future functionality; review finding 9 does not change this workflow or require removing placeholders (maintainer decision, 2026-11-30).
 - For slice 4: server-side show progress counts currently aired, listed episodes; specials stay separate (maintainer decision, 2026-11-30). Exclude missing episodes and missing or not-found seasons, and use the same eligible episodes for the watched count and total. Preserve the existing air-date cutoff unless separately changed. The current browser calculation and season removal limitations are detailed in the [M4 record](decisions/m4.md); see also the [review follow-up](decisions/review-follow-up.md).
 - For M5: removing an imported watch frees its `source_event_id`, so importing again restores it.
@@ -370,6 +371,7 @@ Brought forward so the maintainer's real history is in watcht before v0.1, which
 
 Ideas the maintainer wants kept but hasn't scheduled into a milestone.
 
+- **Named custom lists** (2026-11-30): separate from the watchlist, selected through an Add to list popup. M4 slice 3a builds the chooser with the watchlist option and a deliberate new-list placeholder; custom-list storage and management are deferred (maintainer decision).
 - **Where to watch** (2026-11-03): a play button on poster cards that shows where a title can be streamed, if anywhere. TMDB's watch providers endpoint is the likely source.
 - **History filters and counts** (2026-11-03): the `/history` toolbar's controls, shown disabled until built: type (all, movies, episodes), a watched-date range, sort (field and direction), source (manual, Jellyfin, Plex, imports), and fade or hide filters; plus the number of items and plays. All need API support.
 - **Rewatch and drop** (2026-11-09): with the progress page and dashboard, a "rewatch" action that starts a show over and a "drop" action that stops tracking a show's progress, as on Trakt. Needs a per-user show state in the schema.
