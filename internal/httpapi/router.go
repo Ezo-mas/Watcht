@@ -25,6 +25,7 @@ type Deps struct {
 	Search    CatalogSearch
 	Tracking  Tracking
 	Watchlist Watchlist
+	Ratings   Ratings
 	// WebUI serves the single-page app for every path that isn't an API
 	// route or the health check.
 	WebUI http.Handler
@@ -75,6 +76,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 	(&catalogHandlers{auth: authAPI, catalog: d.Catalog, search: d.Search}).register(api)
 	(&trackingHandlers{auth: authAPI, tracking: d.Tracking}).register(api)
 	(&watchlistHandlers{auth: authAPI, watchlist: d.Watchlist}).register(api)
+	(&ratingHandlers{auth: authAPI, ratings: d.Ratings}).register(api)
 
 	mux := http.NewServeMux()
 
