@@ -159,7 +159,7 @@ from `PlaceholderFilter` and `PlaceholderRow`), tracking
 `PlaysActions`, the movie and episode action column, with `PlaysButton`,
 its watched state and plays menu; `ProgressButton`, the show and season
 action column's watched state; `ShowActions`, the show's action column
-on the show and All episodes pages; `PlaceholderActions` under both;
+on the show and All episodes pages; `TitleActions` under both;
 `MenuPopover`, the popover menu shell the plays and progress menus and
 `WatchedCheck` share;
 `PosterCard`, the poster, action bar, and caption card that `/history`
@@ -168,6 +168,10 @@ bar's classes are in `#lib/strip.js`, shared with the episode card's,
 and `StripWatchlist` and `StripRating` are the bar's bookmark/list actions
 and TMDB score; `WatchlistButton` and `ListChooser` provide the same
 watchlist and list-picker actions in title columns.
+`RatingButton` opens the personal score picker in the title action column.
+The app layout provides the state from `#lib/ratings.svelte.js`, keyed by
+item kind and TMDB ID and reset when the signed-in user changes. A successful
+mutation invalidates `app:ratings` so the personal list reloads.
 Direct bookmark shortcuts are inert once saved; only the Watchlist row
 inside `ListChooser` passes `allowRemove` and offers confirmed removal.
 Keep the saved blue state distinct from loading, and never give the
