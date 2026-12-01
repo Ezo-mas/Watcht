@@ -252,3 +252,35 @@ export interface WatchlistPage {
 	items: WatchlistItem[];
 	next_offset: number | null;
 }
+
+export type RatingKind = 'movie' | 'show' | 'episode';
+
+/** The signed-in user's rating on the 1–10 scale. */
+export interface Rating {
+	value: number;
+	rated_at: string;
+}
+
+interface RatingEntryDetails extends Rating {
+	tmdb_id: number;
+	title: string;
+	poster_url: string;
+}
+
+export type RatingEntry = RatingEntryDetails &
+	(
+		| { kind: 'movie' | 'show' }
+		| {
+				kind: 'episode';
+				show_tmdb_id: number;
+				show_title: string;
+				season_number: number;
+				episode_number: number;
+				episode_linkable: boolean;
+		  }
+	);
+
+export interface RatingsPage {
+	items: RatingEntry[];
+	next_offset: number | null;
+}

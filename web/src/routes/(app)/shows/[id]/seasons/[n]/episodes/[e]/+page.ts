@@ -3,7 +3,7 @@ import { getSeason } from '#lib/api/catalog.js';
 import { episodeWatches } from '#lib/api/tracking.js';
 import type { SeasonDetails } from '#lib/api/types.js';
 import { catalogLoadError, optionalLoad } from '#lib/load-error.js';
-import { episodeCode, parseSeasonParam, seasonLabel } from '#lib/media.js';
+import { episodeCode, parseId, parseSeasonParam, seasonLabel } from '#lib/media.js';
 import type { PageLoad } from './$types';
 
 // An episode, by its season and episode number in the address. It's found
@@ -11,11 +11,14 @@ import type { PageLoad } from './$types';
 // marks) uses its TMDB episode ID, never the numbers. While the server is
 // still fetching the season's episodes, `episode` is null and the page
 // polls, then reloads the show (invalidate('app:show')), which runs this
-// again through parent().
-export const load: PageLoad = async ({ params, fetch, parent }) => {
+// again through parent(). The ratings page also gives its TMDB ID so a
+// reassigned or duplicate episode number can't open another title.
+export const load: PageLoad = async ({ params, fetch, parent, url }) => {
 	const n = parseSeasonParam(params.n);
 	const e = parseSeasonParam(params.e);
-	if (n === null || e === null) {
+	const requestedId = url.searchParams.get('episodeId');
+	const tmdbId = requestedId === null ? null : parseId(requestedId);
+	if (n === null || e === null || (requestedId !== null && tmdbId === null)) {
 		error(404, "There's no episode at this address.", { missing: 'episode' });
 	}
 	const { show } = await parent();
@@ -32,11 +35,17 @@ export const load: PageLoad = async ({ params, fetch, parent }) => {
 	if (season.episodes_pending) {
 		return { season, episodeNumber: e, episode: null, watches: null, watchesError: '' };
 	}
-	const episode = season.episodes?.find((x) => x.episode_number === e);
+	const episode = season.episodes?.find(
+		(x) => x.episode_number === e && (tmdbId === null || x.tmdb_id === tmdbId)
+	);
 	if (!episode) {
-		error(404, `TMDB lists no episode ${episodeCode(n, e)} for ${show.name}.`, {
-			missing: 'episode'
-		});
+		error(
+			404,
+			tmdbId === null
+				? `TMDB lists no episode ${episodeCode(n, e)} for ${show.name}.`
+				: 'This episode is no longer listed at this address.',
+			{ missing: 'episode' }
+		);
 	}
 	const watches = await optionalLoad(episodeWatches(episode.tmdb_id, fetch));
 	return {
