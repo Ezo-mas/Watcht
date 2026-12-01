@@ -322,9 +322,11 @@ Season and episode pages).
     "Add to list" (`ListChooser`). The watchlist button turns blue and
     reads "On your watchlist" when listed; this direct shortcut is then
     disabled and opens no menu. Removal is available through the list
-    chooser's Watchlist row. "Rate it" and "Where to watch"
-    remain deliberate placeholders. Episode/season-specific watchlist
-    placeholders stay inert: this slice stores movies and shows only.
+    chooser's Watchlist row. "Rate it" opens a personal 1–10 rating picker
+    for movies, shows, and episodes. After saving, the button displays
+    the current score and opens the same picker to change or remove it.
+    "Where to watch" and episode and season watchlist actions remain
+    placeholders.
 - **Plays menu** (`PlaysButton`, on the shared `MenuPopover` shell; see
   The watched check's tooltip and menu for its behaviour): 288 px, no
   header row (the button already shows the count; maintainer decision,
@@ -1075,13 +1077,14 @@ Action results float as toasts and time out, the same everywhere
   start their hero under it. It
   holds the wordmark (dashboard),
   main nav, the Search control (field-styled, `/` hint), user menu
-  (initial, name, chevron). Page links (History and Watchlist)
+  (initial, name, chevron). Page links (History, Watchlist, and Ratings)
   sit after the wordmark as text links; the current one is `ink` and
   carries the wordmark's accent bar on the header's bottom edge. Search
   sits on the right.
 - **User menu:** a disclosure, not an ARIA menu: "Signed in as …",
   Settings, Users (admins), About, Sign out. Closes on Esc (focus back to
-  the button), outside click, focus leaving, or navigation.
+  the button), outside click, focus leaving, or navigation. Until the
+  bottom tab bar ships, phones get History, Watchlist, and Ratings here.
 - **Phone (target, built in M4):** navigation and search at the bottom,
   page controls at the top, as modern phone apps do (maintainer decision,
   2026-11-02).

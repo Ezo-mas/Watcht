@@ -15,7 +15,7 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import PeopleSection from '#lib/components/PeopleSection.svelte';
 	import PickerStrip from '#lib/components/PickerStrip.svelte';
-	import PlaceholderActions from '#lib/components/PlaceholderActions.svelte';
+	import TitleActions from '#lib/components/TitleActions.svelte';
 	import ProgressButton from '#lib/components/ProgressButton.svelte';
 	import TitlePage from '#lib/components/TitlePage.svelte';
 	import TitleSection from '#lib/components/TitleSection.svelte';
@@ -346,7 +346,7 @@
 					<Button variant="quiet" busy={retrying} onclick={retryWatched}>Try again</Button>
 				</div>
 			{/if}
-			<PlaceholderActions class="mt-4" />
+			<TitleActions class="mt-4" />
 		</section>
 	{/snippet}
 

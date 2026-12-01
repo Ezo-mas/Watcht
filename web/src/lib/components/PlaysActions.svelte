@@ -11,14 +11,15 @@
 	import Button from './Button.svelte';
 	import MarkButton from './MarkButton.svelte';
 	import Notice from './Notice.svelte';
-	import PlaceholderActions from './PlaceholderActions.svelte';
 	import PlaysButton from './PlaysButton.svelte';
+	import TitleActions from './TitleActions.svelte';
 
 	interface Props {
 		/** The title's name, for labels ("The Matrix", "Breaking Bad S01E22"). */
 		title: string;
 		/** What it is, for the load error ("movie", "episode"). */
-		kind: string;
+		kind: 'movie' | 'episode';
+		tmdbId: number;
 		/** Ids for the two buttons, so focus can move between them: `mark-{idBase}` and `{idBase}-plays`. */
 		idBase: string;
 		/** The when-choice's release or air date option. */
@@ -38,6 +39,7 @@
 	let {
 		title,
 		kind,
+		tmdbId,
 		idBase,
 		release,
 		watches,
@@ -205,5 +207,5 @@
 		</div>
 	{/if}
 
-	<PlaceholderActions class="mt-4" {watchlist} />
+	<TitleActions class="mt-4" {watchlist} rating={{ kind, tmdbId, title }} />
 </section>

@@ -11,8 +11,7 @@
 
 	const hasTmdb = $derived(tmdb.votes > 0 && tmdb.average > 0);
 
-	// Household ratings and activity aren't recorded yet: the shapes are
-	// shown so the layout is settled, with no numbers in them.
+	// These figures need household summaries of personal ratings and activity.
 	const figures = [
 		{ label: 'Average', caption: 'Out of 10' },
 		{ label: 'Ratings', caption: 'Given in your household' },
@@ -85,7 +84,7 @@
 	<p class="mt-1 text-sm text-muted">
 		Your household’s ratings of it are coming in a later update.
 	</p>
-	<!-- Ten empty bar slots on one baseline, labelled 1–10: no counts until ratings exist. -->
+	<!-- Ten empty bars, labelled 1–10, for the household distribution. -->
 	<div aria-hidden="true" class="mt-5">
 		<div
 			class="grid h-20 grid-cols-10 items-end gap-1.5 border-b border-line-strong/60 sm:h-28 sm:gap-3"

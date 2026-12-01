@@ -1,20 +1,25 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { onDestroy } from 'svelte';
 	import AppFooter from '#lib/components/AppFooter.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
 	import SearchOverlay from '#lib/components/SearchOverlay.svelte';
 	import Toaster from '#lib/components/Toaster.svelte';
 	import UserMenu from '#lib/components/UserMenu.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
+	import { provideRatings } from '#lib/ratings.svelte.js';
 	import { searchOverlay } from '#lib/search-overlay.svelte.js';
 	import { provideWatchlist } from '#lib/watchlist.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 	const watchlist = provideWatchlist();
+	const ratings = provideRatings();
 	const user = $derived(data.session.user);
 	$effect(() => watchlist.setOwner(user?.id ?? null));
+	$effect(() => ratings.setOwner(user?.id ?? null));
+	onDestroy(() => ratings.setOwner(null));
 
 	// Title pages start with a full-width hero, so they lay out their own
 	// width; every other page gets the usual centred column.
@@ -29,7 +34,8 @@
 
 	const navLinks = [
 		{ href: resolve('/(app)/history'), label: 'History' },
-		{ href: resolve('/(app)/watchlist'), label: 'Watchlist' }
+		{ href: resolve('/(app)/watchlist'), label: 'Watchlist' },
+		{ href: resolve('/(app)/ratings'), label: 'Ratings' }
 	];
 
 	function current(href: string): 'page' | undefined {
@@ -70,8 +76,7 @@
 				<Wordmark />
 			</a>
 			<!--
-				Page links (History; Watchlist joins in M4), with the wordmark's
-				accent bar on the header's bottom edge for the current page. On a
+				The current page uses the wordmark's accent bar on the bottom edge. On a
 				phone they're in the menu until the tab bar arrives.
 			-->
 			<nav aria-label="Main" class="flex flex-1 items-center gap-1 self-stretch">

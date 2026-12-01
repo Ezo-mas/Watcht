@@ -92,6 +92,17 @@ type ProviderCache struct {
 	ExpiresAt string
 }
 
+type Rating struct {
+	ID        int64
+	UserID    int64
+	MovieID   sql.NullInt64
+	ShowID    sql.NullInt64
+	EpisodeID sql.NullInt64
+	Value     int64
+	RatedAt   string
+	Payload   sql.NullString
+}
+
 type Season struct {
 	ID                int64
 	ShowID            int64
