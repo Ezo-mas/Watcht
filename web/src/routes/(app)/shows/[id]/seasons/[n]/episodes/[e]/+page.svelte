@@ -199,6 +199,7 @@
 				<PlaysActions
 					title={fullName}
 					kind="episode"
+					tmdbId={id}
 					idBase="episode"
 					release={releaseOption('Air date', episode.air_date, now)}
 					watches={data.watches}

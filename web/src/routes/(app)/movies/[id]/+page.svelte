@@ -77,6 +77,7 @@
 			<PlaysActions
 				title={movie.title}
 				kind="movie"
+				tmdbId={id}
 				idBase="movie"
 				release={releaseOption('Release date', movie.release_date, new Date())}
 				watches={data.watches}
