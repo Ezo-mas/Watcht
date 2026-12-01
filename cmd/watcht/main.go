@@ -114,6 +114,7 @@ func serve(stderr io.Writer) int {
 		Auth:           authService,
 		Tracking:       trackingService,
 		Watchlist:      trackingService,
+		Ratings:        trackingService,
 		Catalog:        catalogService,
 		Search:         tmdbClient,
 		BaseOrigin:     cfg.BaseOrigin(),
