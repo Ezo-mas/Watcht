@@ -44,3 +44,6 @@ WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
 DELETE FROM watchlist_items WHERE user_id = sqlc.arg(user_id)
 AND (movie_id = (SELECT movies.id FROM movies WHERE movies.tmdb_id = sqlc.arg(movie_tmdb_id))
     OR show_id = (SELECT shows.id FROM shows WHERE shows.tmdb_id = sqlc.arg(show_tmdb_id)));
+
+-- name: DeleteWatchlistMovie :exec
+DELETE FROM watchlist_items WHERE user_id = sqlc.arg(user_id) AND movie_id = sqlc.arg(movie_id);

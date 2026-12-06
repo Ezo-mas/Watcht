@@ -27,6 +27,20 @@ func (q *Queries) DeleteWatchlistItem(ctx context.Context, arg DeleteWatchlistIt
 	return err
 }
 
+const deleteWatchlistMovie = `-- name: DeleteWatchlistMovie :exec
+DELETE FROM watchlist_items WHERE user_id = ?1 AND movie_id = ?2
+`
+
+type DeleteWatchlistMovieParams struct {
+	UserID  int64
+	MovieID sql.NullInt64
+}
+
+func (q *Queries) DeleteWatchlistMovie(ctx context.Context, arg DeleteWatchlistMovieParams) error {
+	_, err := q.db.ExecContext(ctx, deleteWatchlistMovie, arg.UserID, arg.MovieID)
+	return err
+}
+
 const getWatchlistItem = `-- name: GetWatchlistItem :one
 SELECT w.id, w.rank, w.notes, w.added_at,
     CAST(CASE WHEN w.movie_id IS NOT NULL THEN 'movie' ELSE 'show' END AS TEXT) AS kind,

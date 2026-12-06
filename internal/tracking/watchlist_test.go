@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Ezo-mas/watcht/internal/providers/tmdb"
 )
@@ -206,7 +207,7 @@ func TestMovieMarkConsumesWatchlistAtomically(t *testing.T) {
 	}
 }
 
-func TestShowMarksAndProviderEventsKeepWatchlist(t *testing.T) {
+func TestShowMarksImportsAndHistoryKeepWatchlist(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
 	e.storeMarkShow(t, map[int][]tmdb.Episode{1: {{TMDBID: 201, ShowTMDBID: markShow, EpisodeNumber: 1, AirDate: "2020-01-01"}}})
@@ -222,8 +223,108 @@ func TestShowMarksAndProviderEventsKeepWatchlist(t *testing.T) {
 	if _, err := e.s.PutWatchlistItem(ctx, e.user, WatchlistMovie, 603, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	e.record(t, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: SourceTraktImport, SourceEventID: "imported"})
+	for _, src := range []Source{SourceTraktImport, SourceLetterboxdImport} {
+		e.record(t, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: src, SourceEventID: "imported"})
+		if item, err := e.s.GetWatchlistItem(ctx, e.user, WatchlistMovie, 603); err != nil || item == nil {
+			t.Fatalf("%s import changed watchlist: %+v, %v", src, item, err)
+		}
+	}
+	if _, err := e.s.PutWatchlistItem(ctx, e.user, WatchlistShow, 1396, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	for i, src := range []Source{SourceJellyfin, SourcePlex} {
+		e.record(t, Event{UserID: e.user, EpisodeID: e.episode, WatchedAt: testNow.Add(-time.Duration(i) * 4 * time.Hour), Source: src, SourceEventID: "episode", Scrobble: true})
+	}
+	if item, err := e.s.GetWatchlistItem(ctx, e.user, WatchlistShow, 1396); err != nil || item == nil {
+		t.Fatalf("episode scrobble removed show: %+v, %v", item, err)
+	}
+	// A Jellyfin or Plex history import shares the source but isn't a scrobble.
+	for _, src := range []Source{SourceJellyfin, SourcePlex} {
+		e.record(t, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow.Add(-48 * time.Hour), Source: src, SourceEventID: "history"})
+		if item, err := e.s.GetWatchlistItem(ctx, e.user, WatchlistMovie, 603); err != nil || item == nil {
+			t.Fatalf("%s history import removed movie: %+v, %v", src, item, err)
+		}
+	}
+	for _, src := range []Source{SourceManual, SourceTraktImport} {
+		id := "not-a-scrobble"
+		if src == SourceManual {
+			id = ""
+		}
+		if _, err := e.s.Record(ctx, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: src, SourceEventID: id, Scrobble: true}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("%s scrobble accepted: %v", src, err)
+		}
+	}
 	if item, err := e.s.GetWatchlistItem(ctx, e.user, WatchlistMovie, 603); err != nil || item == nil {
-		t.Fatalf("provider event changed watchlist: %+v, %v", item, err)
+		t.Fatalf("episode scrobble removed movie: %+v, %v", item, err)
+	}
+}
+
+func TestMovieScrobblesConsumeWatchlistAtomically(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	save := func(user int64, tmdbID int) {
+		t.Helper()
+		if _, err := e.s.PutWatchlistItem(ctx, user, WatchlistMovie, tmdbID, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	saved := func(user int64, tmdbID int) bool {
+		t.Helper()
+		item, err := e.s.GetWatchlistItem(ctx, user, WatchlistMovie, tmdbID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return item != nil
+	}
+	save(e.other, 603)
+	for _, tc := range []struct {
+		name   string
+		source Source
+		id     string
+		merged bool
+	}{
+		{"jellyfin", SourceJellyfin, "jf-1", false},
+		{"jellyfin merged", SourceJellyfin, "jf-2", true},
+		{"plex merged", SourcePlex, "plex-1", true},
+	} {
+		save(e.user, 603)
+		res := e.record(t, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: tc.source, SourceEventID: tc.id, Scrobble: true})
+		if (res.MergedInto != 0) != tc.merged || res.Duplicate {
+			t.Fatalf("%s: result %+v", tc.name, res)
+		}
+		if saved(e.user, 603) {
+			t.Fatalf("%s: scrobbled movie remains saved", tc.name)
+		}
+	}
+	// A plex event on its own, not merged into anything.
+	save(e.user, 604)
+	e.record(t, Event{UserID: e.user, MovieID: e.movie2, WatchedAt: testNow, Source: SourcePlex, SourceEventID: "plex-2", Scrobble: true})
+	if saved(e.user, 604) {
+		t.Fatal("plex: scrobbled movie remains saved")
+	}
+	if !saved(e.other, 603) {
+		t.Fatal("other user's saved movie changed")
+	}
+	// A re-delivered event stores nothing, so a title saved again since stays.
+	save(e.user, 603)
+	if res := e.record(t, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: SourceJellyfin, SourceEventID: "jf-1", Scrobble: true}); !res.Duplicate {
+		t.Fatalf("re-delivery: %+v", res)
+	}
+	if !saved(e.user, 603) {
+		t.Fatal("re-delivered event removed a title saved since")
+	}
+
+	if _, err := e.d.Write.ExecContext(ctx, `CREATE TRIGGER refuse_watchlist_delete BEFORE DELETE ON watchlist_items BEGIN SELECT RAISE(ABORT, 'test rejection'); END`); err != nil {
+		t.Fatal(err)
+	}
+	before := e.count(t)
+	if _, err := e.s.Record(ctx, Event{UserID: e.user, MovieID: e.movie, WatchedAt: testNow, Source: SourceJellyfin, SourceEventID: "jf-3", Scrobble: true}); err == nil {
+		t.Fatal("scrobble unexpectedly committed")
+	}
+	if after := e.count(t); after != before {
+		t.Fatalf("failed removal committed a watch: %d events, want %d", after, before)
+	}
+	if !saved(e.user, 603) {
+		t.Fatal("rollback lost saved movie")
 	}
 }
