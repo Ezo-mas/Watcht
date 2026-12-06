@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Ezo-mas/watcht/internal/auth"
@@ -142,18 +142,15 @@ func (h *watchlistHandlers) list(w http.ResponseWriter, r *http.Request, u auth.
 	if !h.configured(w) {
 		return
 	}
-	limit, offset := 50, 0
-	query := r.URL.Query()
-	for name, dest := range map[string]*int{"limit": &limit, "offset": &offset} {
-		if query.Has(name) {
-			n, err := strconv.Atoi(query.Get(name))
-			if err != nil || n < 0 || int64(n) > tracking.MaxWatchlistRank-tracking.MaxWatchlistLimit || n > int(^uint(0)>>1)-tracking.MaxWatchlistLimit || (name == "limit" && (n < 1 || n > tracking.MaxWatchlistLimit)) {
-				invalidWatchlistRequest(w)
-				return
-			}
-			*dest = int(n)
-		}
+	// The offset also stays within int, which ListWatchlist takes, with room
+	// for the next page's offset.
+	limit64, offset64, ok := parsePage(r, 50, tracking.MaxWatchlistLimit,
+		min(maxJSInteger-tracking.MaxWatchlistLimit, math.MaxInt-tracking.MaxWatchlistLimit))
+	if !ok {
+		invalidWatchlistRequest(w)
+		return
 	}
+	limit, offset := int(limit64), int(offset64)
 	items, err := h.watchlist.ListWatchlist(r.Context(), u.ID, offset, limit+1)
 	if err != nil {
 		h.fail(w, r, err)
