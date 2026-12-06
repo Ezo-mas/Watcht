@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Ezo-mas/watcht/internal/auth"
@@ -27,8 +26,11 @@ type ratingHandlers struct {
 
 func (h *ratingHandlers) register(api *apiMux) {
 	api.handle("GET /api/v1/ratings", h.auth.withUser(h.list))
-	for _, target := range []struct{ path, kind string }{
-		{"movies", "movie"}, {"shows", "show"}, {"episodes", "episode"},
+	for _, target := range []struct {
+		path string
+		kind tracking.RatingKind
+	}{
+		{"movies", tracking.RatingMovie}, {"shows", tracking.RatingShow}, {"episodes", tracking.RatingEpisode},
 	} {
 		for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
 			api.handle(method+" /api/v1/"+target.path+"/{id}/rating", h.auth.withUser(func(w http.ResponseWriter, r *http.Request, u auth.User) {
@@ -46,7 +48,7 @@ func (h *ratingHandlers) configured(w http.ResponseWriter) bool {
 	return true
 }
 
-func (h *ratingHandlers) item(w http.ResponseWriter, r *http.Request, u auth.User, kind string) {
+func (h *ratingHandlers) item(w http.ResponseWriter, r *http.Request, u auth.User, kind tracking.RatingKind) {
 	if !h.configured(w) {
 		return
 	}
@@ -115,27 +117,14 @@ func decodeRatingValue(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return value, true
 }
 
-const maxRatingOffset = 1<<53 - 1 - tracking.MaxRatingsLimit // next_offset stays JavaScript-safe
-
 func (h *ratingHandlers) list(w http.ResponseWriter, r *http.Request, u auth.User) {
 	if !h.configured(w) {
 		return
 	}
-	limit, offset := int64(50), int64(0)
-	query := r.URL.Query()
-	for _, arg := range []struct {
-		name     string
-		dest     *int64
-		min, max int64
-	}{{"limit", &limit, 1, tracking.MaxRatingsLimit}, {"offset", &offset, 0, maxRatingOffset}} {
-		if query.Has(arg.name) {
-			n, err := strconv.ParseInt(query.Get(arg.name), 10, 64)
-			if err != nil || n < arg.min || n > arg.max {
-				writeError(w, http.StatusBadRequest, "invalid_request", "invalid ratings pagination")
-				return
-			}
-			*arg.dest = n
-		}
+	limit, offset, ok := parsePage(r, 50, tracking.MaxRatingsLimit, maxJSInteger-tracking.MaxRatingsLimit)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "invalid_request", "invalid ratings pagination")
+		return
 	}
 	items, err := h.ratings.Ratings(r.Context(), u.ID, limit+1, offset)
 	if err != nil {
@@ -156,7 +145,7 @@ func (h *ratingHandlers) list(w http.ResponseWriter, r *http.Request, u auth.Use
 			Title:      item.Title,
 			PosterURL:  tmdbImage("w342", item.PosterPath),
 		}
-		if item.Kind == "episode" {
+		if item.Kind == tracking.RatingEpisode {
 			entry.EpisodeLinkable = &item.EpisodeLinkable
 			entry.ShowTitle = &item.ShowTitle
 			entry.SeasonNumber = &item.SeasonNumber
@@ -196,13 +185,13 @@ func ratingResponse(v tracking.Rating) ratingJSON {
 
 type ratingEntryJSON struct {
 	ratingJSON
-	Kind            string  `json:"kind"`
-	TMDBID          int64   `json:"tmdb_id"`
-	Title           string  `json:"title"`
-	PosterURL       string  `json:"poster_url"`
-	ShowTMDBID      *int64  `json:"show_tmdb_id,omitempty"`
-	ShowTitle       *string `json:"show_title,omitempty"`
-	SeasonNumber    *int64  `json:"season_number,omitempty"`
-	EpisodeNumber   *int64  `json:"episode_number,omitempty"`
-	EpisodeLinkable *bool   `json:"episode_linkable,omitempty"`
+	Kind            tracking.RatingKind `json:"kind"`
+	TMDBID          int64               `json:"tmdb_id"`
+	Title           string              `json:"title"`
+	PosterURL       string              `json:"poster_url"`
+	ShowTMDBID      *int64              `json:"show_tmdb_id,omitempty"`
+	ShowTitle       *string             `json:"show_title,omitempty"`
+	SeasonNumber    *int64              `json:"season_number,omitempty"`
+	EpisodeNumber   *int64              `json:"episode_number,omitempty"`
+	EpisodeLinkable *bool               `json:"episode_linkable,omitempty"`
 }
