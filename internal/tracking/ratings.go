@@ -14,9 +14,18 @@ import (
 // MaxRatingsLimit is the most ratings one page returns.
 const MaxRatingsLimit = 100
 
+// RatingKind is what a rating applies to.
+type RatingKind string
+
+const (
+	RatingMovie   RatingKind = "movie"
+	RatingShow    RatingKind = "show"
+	RatingEpisode RatingKind = "episode"
+)
+
 // RatingItem identifies a movie, show, or episode by its TMDB ID.
 type RatingItem struct {
-	Kind   string
+	Kind   RatingKind
 	TMDBID int64
 }
 
@@ -46,11 +55,11 @@ func findRatingTarget(ctx context.Context, q *sqlc.Queries, userID int64, item R
 	}
 	p := sqlc.GetRatingTargetParams{UserID: userID}
 	switch item.Kind {
-	case "movie":
+	case RatingMovie:
 		p.MovieTmdbID = item.TMDBID
-	case "show":
+	case RatingShow:
 		p.ShowTmdbID = item.TMDBID
-	case "episode":
+	case RatingEpisode:
 		p.EpisodeTmdbID = item.TMDBID
 	default:
 		return sqlc.GetRatingTargetRow{}, ErrInvalid
@@ -116,11 +125,11 @@ func (s *Service) SetRating(ctx context.Context, userID int64, item RatingItem, 
 		}
 		p := sqlc.InsertRatingParams{UserID: userID, Value: value, RatedAt: ratedAt}
 		switch item.Kind {
-		case "movie":
+		case RatingMovie:
 			p.MovieID = nullID(row.CatalogID)
-		case "show":
+		case RatingShow:
 			p.ShowID = nullID(row.CatalogID)
-		case "episode":
+		case RatingEpisode:
 			p.EpisodeID = nullID(row.CatalogID)
 		}
 		if err := q.InsertRating(ctx, p); err != nil {
@@ -166,7 +175,7 @@ func (s *Service) Ratings(ctx context.Context, userID, limit, offset int64) ([]R
 			return nil, err
 		}
 		entries = append(entries, RatingEntry{
-			RatingItem:      RatingItem{Kind: row.Kind, TMDBID: row.TmdbID},
+			RatingItem:      RatingItem{Kind: RatingKind(row.Kind), TMDBID: row.TmdbID},
 			Rating:          rating,
 			Title:           row.Title,
 			PosterPath:      row.PosterPath,

@@ -2,9 +2,11 @@
 CREATE TABLE ratings (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    movie_id INTEGER REFERENCES movies (id) ON DELETE CASCADE,
-    show_id INTEGER REFERENCES shows (id) ON DELETE CASCADE,
-    episode_id INTEGER REFERENCES episodes (id) ON DELETE CASCADE,
+    -- Catalog rows are never deleted out from under user data (as in
+    -- watch_events): a future catalog cleanup must handle ratings itself.
+    movie_id INTEGER REFERENCES movies (id),
+    show_id INTEGER REFERENCES shows (id),
+    episode_id INTEGER REFERENCES episodes (id),
     value INTEGER NOT NULL CHECK (value BETWEEN 1 AND 10),
     rated_at TEXT NOT NULL
         CHECK (rated_at IS strftime('%Y-%m-%dT%H:%M:%SZ', rated_at)),

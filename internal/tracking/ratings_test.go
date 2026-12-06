@@ -47,6 +47,13 @@ func TestRatingConcurrentSetsAndEpisodeRenumbering(t *testing.T) {
 		t.Fatalf("second page = %+v, %v", second, err)
 	}
 
+	// Rated catalog rows can't be deleted out from under the user's data.
+	for table, id := range map[string]int64{"movies": e.movie, "episodes": e.episode} {
+		if _, err := e.d.Write.Exec("DELETE FROM "+table+" WHERE id = ?", id); err == nil {
+			t.Fatalf("deleted a rated row from %s", table)
+		}
+	}
+
 	if _, err := e.d.Write.Exec("DELETE FROM users WHERE id = ?", e.user); err != nil {
 		t.Fatal(err)
 	}
