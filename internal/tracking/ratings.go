@@ -3,9 +3,12 @@ package tracking
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Ezo-mas/watcht/internal/db"
 	"github.com/Ezo-mas/watcht/internal/db/sqlc"
@@ -13,6 +16,10 @@ import (
 
 // MaxRatingsLimit is the most ratings one page returns.
 const MaxRatingsLimit = 100
+
+// MaxRatingsSearch is the longest ratings title search in characters, the
+// same limit as catalog search.
+const MaxRatingsSearch = 100
 
 // RatingKind is what a rating applies to.
 type RatingKind string
@@ -42,6 +49,10 @@ type RatingEntry struct {
 	Rating
 	Title           string
 	PosterPath      string
+	TMDBVoteAverage float64
+	// ReleaseDate is the movie's release date, the show's first air date, or
+	// the episode's air date as YYYY-MM-DD, or empty when TMDB has none.
+	ReleaseDate     string
 	ShowTMDBID      int64
 	ShowTitle       string
 	SeasonNumber    int64
@@ -158,27 +169,116 @@ func (s *Service) RemoveRating(ctx context.Context, userID int64, item RatingIte
 	})
 }
 
-// Ratings lists a user's ratings newest first. The API can request one
-// extra row to determine whether another page exists.
-func (s *Service) Ratings(ctx context.Context, userID, limit, offset int64) ([]RatingEntry, error) {
+// RatingSort orders a ratings list.
+type RatingSort string
+
+const (
+	RatingSortRated   RatingSort = "rated"
+	RatingSortValue   RatingSort = "value"
+	RatingSortTitle   RatingSort = "title"
+	RatingSortRelease RatingSort = "release"
+)
+
+// RatingsFilter selects and orders a user's ratings. Empty Kinds or Values
+// match everything, and an empty Search matches every title. An episode
+// matches Search by its own name or its show's. Sort defaults to RatingSortRated,
+// newest first unless Ascending is set.
+type RatingsFilter struct {
+	Kinds     []RatingKind
+	Values    []int64
+	Search    string
+	Sort      RatingSort
+	Ascending bool
+}
+
+// RatingsPage is one page of ratings and the number matching the filter.
+type RatingsPage struct {
+	Entries []RatingEntry
+	Total   int64
+}
+
+// likeEscaper escapes LIKE wildcards for the queries' backslash ESCAPE clause.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// Ratings lists a page of a user's ratings and counts every rating that
+// matches the filter. The API can request one extra row to determine
+// whether another page exists.
+func (s *Service) Ratings(ctx context.Context, userID int64, f RatingsFilter, limit, offset int64) (RatingsPage, error) {
 	if userID <= 0 || offset < 0 || limit < 1 || limit > MaxRatingsLimit+1 {
-		return nil, ErrInvalid
+		return RatingsPage{}, ErrInvalid
 	}
-	rows, err := s.read.ListRatings(ctx, sqlc.ListRatingsParams{UserID: userID, RowLimit: limit, RowOffset: offset})
+	for _, kind := range f.Kinds {
+		if kind != RatingMovie && kind != RatingShow && kind != RatingEpisode {
+			return RatingsPage{}, ErrInvalid
+		}
+	}
+	for _, value := range f.Values {
+		if value < 1 || value > 10 {
+			return RatingsPage{}, ErrInvalid
+		}
+	}
+	switch f.Sort {
+	case "":
+		f.Sort = RatingSortRated
+	case RatingSortRated, RatingSortValue, RatingSortTitle, RatingSortRelease:
+	default:
+		return RatingsPage{}, ErrInvalid
+	}
+	search := strings.TrimSpace(f.Search)
+	if utf8.RuneCountInString(search) > MaxRatingsSearch {
+		return RatingsPage{}, ErrInvalid
+	}
+	var pattern string
+	if search != "" {
+		pattern = "%" + likeEscaper.Replace(search) + "%"
+	}
+	kinds, err := json.Marshal(append([]RatingKind{}, f.Kinds...))
 	if err != nil {
-		return nil, fmt.Errorf("list ratings: %w", err)
+		return RatingsPage{}, fmt.Errorf("encode rating kinds: %w", err)
+	}
+	values, err := json.Marshal(append([]int64{}, f.Values...))
+	if err != nil {
+		return RatingsPage{}, fmt.Errorf("encode rating values: %w", err)
+	}
+	var descending int64
+	if !f.Ascending {
+		descending = 1
+	}
+
+	// One read transaction keeps the total consistent with the page.
+	tx, err := s.db.Read.BeginTx(ctx, nil)
+	if err != nil {
+		return RatingsPage{}, fmt.Errorf("begin ratings read: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := sqlc.New(tx)
+	total, err := q.CountRatings(ctx, sqlc.CountRatingsParams{
+		Kinds: string(kinds), RatingValues: string(values), Pattern: pattern, UserID: userID,
+	})
+	if err != nil {
+		return RatingsPage{}, fmt.Errorf("count ratings: %w", err)
+	}
+	rows, err := q.ListRatings(ctx, sqlc.ListRatingsParams{
+		Kinds: string(kinds), RatingValues: string(values), Pattern: pattern,
+		SortBy: string(f.Sort), Descending: descending,
+		UserID: userID, RowLimit: limit, RowOffset: offset,
+	})
+	if err != nil {
+		return RatingsPage{}, fmt.Errorf("list ratings: %w", err)
 	}
 	entries := make([]RatingEntry, 0, len(rows))
 	for _, row := range rows {
 		rating, err := readRating(row.Value, row.RatedAt)
 		if err != nil {
-			return nil, err
+			return RatingsPage{}, err
 		}
 		entries = append(entries, RatingEntry{
 			RatingItem:      RatingItem{Kind: RatingKind(row.Kind), TMDBID: row.TmdbID},
 			Rating:          rating,
 			Title:           row.Title,
 			PosterPath:      row.PosterPath,
+			TMDBVoteAverage: row.TmdbVoteAverage,
+			ReleaseDate:     row.ReleaseDate,
 			ShowTMDBID:      row.ShowTmdbID.Int64,
 			ShowTitle:       row.ShowTitle.String,
 			SeasonNumber:    row.SeasonNumber.Int64,
@@ -186,5 +286,5 @@ func (s *Service) Ratings(ctx context.Context, userID, limit, offset int64) ([]R
 			EpisodeLinkable: row.EpisodeLinkable,
 		})
 	}
-	return entries, nil
+	return RatingsPage{Entries: entries, Total: total}, nil
 }
