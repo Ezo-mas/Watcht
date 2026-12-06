@@ -16,9 +16,18 @@ draft PR #34. See the [rewrite plan](../rewrite-plan.md) for milestone status.
   authenticated data API guard. `PUT` accepts `{"value": 8}`. `GET` returns
   `{"rating": null}` for a stored item without a score. `DELETE` is idempotent
   for a stored item. Ratings work from stored metadata without a TMDB key.
-- `GET /api/v1/ratings` returns scores newest first, breaking timestamp ties
-  by rating ID. It accepts `limit` (default 50, maximum 100) and `offset`, and
-  returns a nullable `next_offset`.
+- `GET /api/v1/ratings` returns scores newest first by default. It filters by
+  repeatable `kind` (movie, show, episode) and `value` (1 to 10), and by `q`,
+  a trimmed case-insensitive title substring of at most 100 characters (the
+  catalog search limit) that also matches an episode's show name. `sort` is
+  `rated`, `value`, `title`, or `release` and `order` is `asc` or `desc`;
+  missing release dates sort last either way, and ties break by rating ID in
+  the same direction. It accepts `limit` (default 50, maximum 100) and
+  `offset`, and returns a nullable `next_offset` and a `total` matching the
+  filters. Each item adds `tmdb_vote_average` (an episode's own score) and
+  `release_date` (release, first air, or air date; empty when unknown).
+  Filters and sorting are SQL parameters in a one-row subquery, because sqlc
+  binds neither ORDER BY parameters nor list parameters safely on SQLite.
 - Personal scores live in the detail page's action column and on the Ratings
   page. The public TMDB score remains in the title's ratings band. Household
   ratings summaries and dashboard statistics are separate work.
