@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,8 @@ type Watchlist interface {
 	GetWatchlistItem(context.Context, int64, tracking.WatchlistKind, int) (*tracking.WatchlistItem, error)
 	PutWatchlistItem(context.Context, int64, tracking.WatchlistKind, int, *string, *int64) (tracking.WatchlistItem, error)
 	DeleteWatchlistItem(context.Context, int64, tracking.WatchlistKind, int) error
-	ListWatchlist(context.Context, int64, int, int) ([]tracking.WatchlistItem, error)
+	ListWatchlist(context.Context, int64, tracking.WatchlistSort, bool, int, int) ([]tracking.WatchlistItem, error)
+	MoveWatchlistItem(context.Context, int64, tracking.WatchlistRef, *tracking.WatchlistRef) error
 }
 
 type watchlistHandlers struct {
@@ -29,6 +31,7 @@ type watchlistHandlers struct {
 
 func (h *watchlistHandlers) register(api *apiMux) {
 	api.handle("GET /api/v1/watchlist", h.auth.withUser(h.list))
+	api.handle("PUT /api/v1/watchlist/order", h.auth.withUser(h.move))
 	for _, target := range []struct {
 		path string
 		kind tracking.WatchlistKind
@@ -150,8 +153,13 @@ func (h *watchlistHandlers) list(w http.ResponseWriter, r *http.Request, u auth.
 		invalidWatchlistRequest(w)
 		return
 	}
+	sort, descending, ok := parseWatchlistSort(r)
+	if !ok {
+		invalidWatchlistRequest(w)
+		return
+	}
 	limit, offset := int(limit64), int(offset64)
-	items, err := h.watchlist.ListWatchlist(r.Context(), u.ID, offset, limit+1)
+	items, err := h.watchlist.ListWatchlist(r.Context(), u.ID, sort, descending, offset, limit+1)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -169,6 +177,103 @@ func (h *watchlistHandlers) list(w http.ResponseWriter, r *http.Request, u auth.
 		Items      []watchlistItemJSON `json:"items"`
 		NextOffset *int                `json:"next_offset"`
 	}{out, next})
+}
+
+// parseWatchlistSort reads sort (default rank) and order (asc or desc,
+// default asc). ok is false for any other value, including an empty one.
+func parseWatchlistSort(r *http.Request) (tracking.WatchlistSort, bool, bool) {
+	query := r.URL.Query()
+	sort := tracking.SortRank
+	if query.Has("sort") {
+		sort = tracking.WatchlistSort(query.Get("sort"))
+	}
+	order := "asc"
+	if query.Has("order") {
+		order = query.Get("order")
+	}
+	if !sort.Valid() || (order != "asc" && order != "desc") {
+		return "", false, false
+	}
+	return sort, order == "desc", true
+}
+
+type watchlistRefJSON struct {
+	Kind   *string `json:"kind"`
+	TMDBID *int64  `json:"tmdb_id"`
+}
+
+// ref validates a title reference: a movie or show and a positive TMDB ID in
+// the range the catalog routes accept.
+func (v watchlistRefJSON) ref() (tracking.WatchlistRef, bool) {
+	if v.Kind == nil || v.TMDBID == nil || *v.TMDBID < 1 || *v.TMDBID > math.MaxInt32 {
+		return tracking.WatchlistRef{}, false
+	}
+	kind := tracking.WatchlistKind(*v.Kind)
+	if kind != tracking.WatchlistMovie && kind != tracking.WatchlistShow {
+		return tracking.WatchlistRef{}, false
+	}
+	return tracking.WatchlistRef{Kind: kind, TMDBID: int(*v.TMDBID)}, true
+}
+
+// move handles PUT /api/v1/watchlist/order: {"kind", "tmdb_id", "before"},
+// where before is a title reference or null for the end of the list. before
+// is required, so a client that forgets it gets an error rather than moving
+// the title to the end.
+func (h *watchlistHandlers) move(w http.ResponseWriter, r *http.Request, u auth.User) {
+	if !h.configured(w) {
+		return
+	}
+	var req *struct {
+		watchlistRefJSON
+		Before json.RawMessage `json:"before"`
+	}
+	rec := &discardRecorder{header: http.Header{}, status: http.StatusOK}
+	if !decodeJSON(rec, r, &req) {
+		switch rec.status {
+		case http.StatusUnsupportedMediaType:
+			writeError(w, rec.status, "unsupported_media_type", "send a JSON body with Content-Type: application/json")
+		case http.StatusRequestEntityTooLarge:
+			writeError(w, rec.status, "too_large", "the request body is too large")
+		default:
+			invalidWatchlistRequest(w)
+		}
+		return
+	}
+	if req == nil || len(req.Before) == 0 {
+		invalidWatchlistRequest(w)
+		return
+	}
+	item, ok := req.ref()
+	if !ok {
+		invalidWatchlistRequest(w)
+		return
+	}
+	var before *tracking.WatchlistRef
+	if string(req.Before) != "null" {
+		var value watchlistRefJSON
+		dec := json.NewDecoder(bytes.NewReader(req.Before))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&value) != nil {
+			invalidWatchlistRequest(w)
+			return
+		}
+		ref, ok := value.ref()
+		if !ok {
+			invalidWatchlistRequest(w)
+			return
+		}
+		before = &ref
+	}
+	err := h.watchlist.MoveWatchlistItem(r.Context(), u.ID, item, before)
+	if errors.Is(err, tracking.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "not_found", "that title isn't on your watchlist")
+		return
+	}
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *watchlistHandlers) fail(w http.ResponseWriter, r *http.Request, err error) {
