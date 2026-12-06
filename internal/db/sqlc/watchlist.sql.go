@@ -129,17 +129,45 @@ SELECT w.id, w.rank, w.notes, w.added_at,
     CAST(COALESCE(m.release_date, s.first_air_date, '') AS TEXT) AS release_date,
     CAST(COALESCE(m.vote_average, s.vote_average) AS REAL) AS vote_average
 FROM watchlist_items AS w
+CROSS JOIN (SELECT CAST(?1 AS TEXT) AS sort_key,
+    CAST(?2 AS BOOLEAN) AS descending) AS o
 LEFT JOIN movies AS m ON m.id = w.movie_id
 LEFT JOIN shows AS s ON s.id = w.show_id
-WHERE w.user_id = ?1
-ORDER BY w.rank, w.id
-LIMIT ?3 OFFSET ?2
+WHERE w.user_id = ?3
+ORDER BY
+    CASE WHEN o.sort_key = 'release'
+        THEN COALESCE(m.release_date, s.first_air_date, '') = '' END,
+    CASE WHEN NOT o.descending THEN
+        CASE o.sort_key
+            WHEN 'rank' THEN w.rank
+            WHEN 'added' THEN w.added_at
+            WHEN 'release' THEN COALESCE(m.release_date, s.first_air_date, '')
+            WHEN 'score' THEN COALESCE(m.vote_average, s.vote_average)
+        END
+    END ASC,
+    CASE WHEN o.descending THEN
+        CASE o.sort_key
+            WHEN 'rank' THEN w.rank
+            WHEN 'added' THEN w.added_at
+            WHEN 'release' THEN COALESCE(m.release_date, s.first_air_date, '')
+            WHEN 'score' THEN COALESCE(m.vote_average, s.vote_average)
+        END
+    END DESC,
+    CASE WHEN o.sort_key = 'title' AND NOT o.descending
+        THEN COALESCE(m.title, s.name) END COLLATE NOCASE ASC,
+    CASE WHEN o.sort_key = 'title' AND o.descending
+        THEN COALESCE(m.title, s.name) END COLLATE NOCASE DESC,
+    CASE WHEN NOT o.descending THEN w.id END ASC,
+    CASE WHEN o.descending THEN w.id END DESC
+LIMIT ?5 OFFSET ?4
 `
 
 type ListWatchlistParams struct {
-	UserID    int64
-	RowOffset int64
-	RowLimit  int64
+	SortKey    string
+	Descending bool
+	UserID     int64
+	RowOffset  int64
+	RowLimit   int64
 }
 
 type ListWatchlistRow struct {
@@ -155,8 +183,23 @@ type ListWatchlistRow struct {
 	VoteAverage float64
 }
 
+// The sort arrives as a one-row parameter table: sqlc doesn't bind
+// parameters written directly in ORDER BY.
+// One query serves every sort: sqlc can't parameterise ORDER BY, and the
+// sort keys other than rank live in the joined catalog tables, so no index
+// could serve them anyway; SQLite filters by the user through
+// watchlist_user_rank and sorts that user's rows. Each CASE yields NULL
+// (a constant) for the sorts it doesn't apply to. Empty release dates sort
+// last in both directions, and ties break by ID in the sort's direction, so
+// descending is the exact reverse of ascending apart from those dates.
 func (q *Queries) ListWatchlist(ctx context.Context, arg ListWatchlistParams) ([]ListWatchlistRow, error) {
-	rows, err := q.db.QueryContext(ctx, listWatchlist, arg.UserID, arg.RowOffset, arg.RowLimit)
+	rows, err := q.db.QueryContext(ctx, listWatchlist,
+		arg.SortKey,
+		arg.Descending,
+		arg.UserID,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -189,6 +232,41 @@ func (q *Queries) ListWatchlist(ctx context.Context, arg ListWatchlistParams) ([
 	return items, nil
 }
 
+const listWatchlistRanks = `-- name: ListWatchlistRanks :many
+SELECT id, rank FROM watchlist_items
+WHERE user_id = ?1
+ORDER BY rank, id
+`
+
+type ListWatchlistRanksRow struct {
+	ID   int64
+	Rank int64
+}
+
+// The user's whole watchlist in "Your order", for renumbering.
+func (q *Queries) ListWatchlistRanks(ctx context.Context, userID int64) ([]ListWatchlistRanksRow, error) {
+	rows, err := q.db.QueryContext(ctx, listWatchlistRanks, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWatchlistRanksRow{}
+	for rows.Next() {
+		var i ListWatchlistRanksRow
+		if err := rows.Scan(&i.ID, &i.Rank); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const maxWatchlistRank = `-- name: MaxWatchlistRank :one
 SELECT CAST(COALESCE(MAX(rank), 0) AS INTEGER) FROM watchlist_items
 WHERE user_id = ?1
@@ -199,6 +277,22 @@ func (q *Queries) MaxWatchlistRank(ctx context.Context, userID int64) (int64, er
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const setWatchlistRank = `-- name: SetWatchlistRank :exec
+UPDATE watchlist_items SET rank = ?1
+WHERE id = ?2 AND user_id = ?3
+`
+
+type SetWatchlistRankParams struct {
+	Rank   int64
+	ID     int64
+	UserID int64
+}
+
+func (q *Queries) SetWatchlistRank(ctx context.Context, arg SetWatchlistRankParams) error {
+	_, err := q.db.ExecContext(ctx, setWatchlistRank, arg.Rank, arg.ID, arg.UserID)
+	return err
 }
 
 const updateWatchlistItem = `-- name: UpdateWatchlistItem :exec

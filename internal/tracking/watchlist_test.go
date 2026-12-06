@@ -39,11 +39,11 @@ func TestWatchlistPersistenceOrderingAndIsolation(t *testing.T) {
 	if err != nil || updated.Rank != 0 || updated.ID != show.ID || !updated.AddedAt.Equal(show.AddedAt) {
 		t.Fatalf("update = %+v, %v", updated, err)
 	}
-	items, err := e.s.ListWatchlist(ctx, e.user, 0, 1)
+	items, err := e.s.ListWatchlist(ctx, e.user, SortRank, false, 0, 1)
 	if err != nil || len(items) != 1 || items[0].ID != show.ID {
 		t.Fatalf("first page = %+v, %v", items, err)
 	}
-	items, err = e.s.ListWatchlist(ctx, e.user, 1, 1)
+	items, err = e.s.ListWatchlist(ctx, e.user, SortRank, false, 1, 1)
 	if err != nil || len(items) != 1 || items[0].ID != first.ID {
 		t.Fatalf("second page = %+v, %v", items, err)
 	}
@@ -102,7 +102,7 @@ func TestWatchlistValidationAndRankLimit(t *testing.T) {
 		t.Fatalf("full rank: %v", err)
 	}
 	for _, args := range [][2]int{{-1, 5}, {0, 0}, {0, MaxWatchlistLimit + 2}} {
-		if _, err := e.s.ListWatchlist(ctx, e.user, args[0], args[1]); !errors.Is(err, ErrInvalid) {
+		if _, err := e.s.ListWatchlist(ctx, e.user, SortRank, false, args[0], args[1]); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("ListWatchlist(%v): %v", args, err)
 		}
 	}
@@ -122,7 +122,7 @@ func TestWatchlistConcurrentAdds(t *testing.T) {
 		}
 	}
 	wg.Wait()
-	items, err := e.s.ListWatchlist(ctx, e.user, 0, 10)
+	items, err := e.s.ListWatchlist(ctx, e.user, SortRank, false, 0, 10)
 	if err != nil || len(items) != 2 || items[0].Rank != 1 || items[1].Rank != 2 {
 		t.Fatalf("concurrent adds: %+v, %v", items, err)
 	}
