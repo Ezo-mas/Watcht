@@ -8,7 +8,9 @@ draft PR #34. See the [rewrite plan](../rewrite-plan.md) for milestone status.
 - Migration 00011 stores one current score per user and item, the UTC time
   it was rated, and an optional raw payload for M5 imports. Saving the same
   score preserves its time and payload. A different manual score updates
-  the time and clears the import payload.
+  the time and clears the import payload. Like `watch_events`, ratings don't
+  cascade when a catalog row is deleted: the delete fails, so any future
+  catalog cleanup has to handle user data explicitly.
 - `GET`, `PUT`, and `DELETE` on `/api/v1/movies/{id}/rating`,
   `/api/v1/shows/{id}/rating`, and `/api/v1/episodes/{id}/rating` use the
   authenticated data API guard. `PUT` accepts `{"value": 8}`. `GET` returns
