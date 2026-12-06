@@ -29,7 +29,7 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { sourceLabel } from '#lib/watched.js';
 	import { browserTimeZone, releaseOption, type ReleaseOption } from '#lib/when.js';
-	import { useWatchlist } from '#lib/watchlist.svelte.js';
+	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
 	import type { PageProps } from './$types';
 	import HistoryToolbar from './HistoryToolbar.svelte';
 
@@ -160,12 +160,13 @@
 	async function addPlay(entry: HistoryEntry, when: MarkWhen): Promise<string> {
 		let res: MarkResult;
 		const account = watchlist.generation;
+		const requestedAt = watchlistRevision();
 		try {
 			const ep = entry.episode;
 			res = ep
 				? await markEpisode(ep.tmdb_id, when)
 				: await markMovie(entry.movie?.tmdb_id ?? 0, when);
-			if (entry.movie) watchlist.movieMarked(entry.movie.tmdb_id, account);
+			if (entry.movie) watchlist.movieMarked(entry.movie.tmdb_id, account, requestedAt);
 		} catch (e) {
 			return errorMessage(e, trackingMessages);
 		}

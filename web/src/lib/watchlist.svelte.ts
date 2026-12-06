@@ -4,63 +4,92 @@ import { removeWatchlistItem, saveWatchlistItem, watchlistItem } from './api/wat
 import type { WatchlistItem, WatchlistKind } from './api/types';
 import { errorMessage } from './errors';
 
-interface Membership {
+interface Entry {
 	item: WatchlistItem | null;
 	ready: boolean;
 	busy: boolean;
 	error: string;
-	version: number;
-	revision: number;
+	/** The clock value of this title's last change; responses requested before it are stale. */
+	stamp: number;
 }
 
-const empty: Membership = {
-	item: null,
-	ready: false,
-	busy: false,
-	error: '',
-	version: 0,
-	revision: 0
-};
+const empty: Entry = { item: null, ready: false, busy: false, error: '', stamp: 0 };
 const context = Symbol('watchlist');
-// A request-order marker only; membership stays inside its authenticated layout.
-let revision = 0;
+// One request-order clock. Page loads read it before fetching, outside the layout's context.
+let clock = 0;
 export function watchlistRevision() {
-	return revision;
+	return clock;
 }
 
 /** A cache for this authenticated app layout only; shared cards request each title once. */
 export function createWatchlistState() {
-	let entries = $state<Record<string, Membership>>({});
-	const pending = new SvelteMap<string, Promise<void>>();
 	let owner: number | null | undefined;
 	let generation = $state(0);
+	let entries = $state<Record<string, Entry>>({});
+	const loads = new SvelteMap<string, Promise<void>>();
 	const keyOf = (kind: WatchlistKind, id: number) => `${kind}:${id}`;
-	function ensure(kind: WatchlistKind, id: number): Membership {
-		return (entries[keyOf(kind, id)] ??= { ...empty });
+
+	function ensure(kind: WatchlistKind, id: number): Entry {
+		const key = keyOf(kind, id);
+		// Read the proxy back from state, including when creating the entry.
+		entries[key] ??= { ...empty };
+		return entries[key];
 	}
-	function setItem(kind: WatchlistKind, id: number, item: WatchlistItem | null) {
-		const entry = ensure(kind, id);
-		entry.version++;
-		entry.revision = ++revision;
+	function commit(entry: Entry, item: WatchlistItem | null) {
 		entry.item = item;
 		entry.ready = true;
 		entry.error = '';
+		entry.stamp = ++clock;
 	}
-	async function reconcile(kind: WatchlistKind, id: number, account: number) {
-		if (account !== generation) return;
+	/** Applies the server's answer unless the account or the title changed meanwhile. */
+	async function read(kind: WatchlistKind, id: number) {
 		const entry = ensure(kind, id);
-		const version = ++entry.version;
+		const account = generation;
+		const requestedAt = clock;
+		entry.error = '';
 		try {
 			const item = await watchlistItem(kind, id);
-			if (account === generation && entry.version === version) setItem(kind, id, item);
+			if (account === generation && entry.stamp <= requestedAt) commit(entry, item);
 		} catch (e) {
-			if (account === generation && entry.version === version) {
+			if (account === generation && entry.stamp <= requestedAt) {
 				entry.ready = false;
 				entry.error = errorMessage(e);
 			}
 			throw e;
 		}
 	}
+	/** One write per title at a time; a movie mark landing meanwhile means asking the server. */
+	async function write(
+		kind: WatchlistKind,
+		id: number,
+		request: () => Promise<WatchlistItem | null>
+	) {
+		const entry = ensure(kind, id);
+		if (entry.busy) return;
+		entry.busy = true;
+		const account = generation;
+		// Stamping at the start also discards reads that were requested before this write.
+		const mine = (entry.stamp = ++clock);
+		try {
+			let item: WatchlistItem | null;
+			try {
+				item = await request();
+			} catch (e) {
+				// This write discarded any read in flight; don't leave a title that
+				// never loaded stuck on "Loading" with nothing to retry.
+				if (account === generation && !entry.ready && !entry.error) entry.error = errorMessage(e);
+				throw e;
+			}
+			if (account !== generation) return;
+			if (entry.stamp === mine) commit(entry, item);
+			// The write succeeded; a failed re-read shows Retry on the title instead.
+			else await read(kind, id).catch(() => {});
+			return entry.item;
+		} finally {
+			entry.busy = false;
+		}
+	}
+
 	return {
 		get generation() {
 			return generation;
@@ -70,41 +99,33 @@ export function createWatchlistState() {
 			owner = userID;
 			generation++;
 			entries = {};
-			pending.clear();
+			loads.clear();
 		},
-		entry(kind: WatchlistKind, id: number): Membership {
+		entry(kind: WatchlistKind, id: number): Readonly<Entry> {
 			return entries[keyOf(kind, id)] ?? empty;
 		},
+		/** Whether the title left the list after a page requested at `requestedAt`. */
 		removedSince(item: WatchlistItem, requestedAt: number) {
 			const entry = entries[keyOf(item.kind, item.tmdb_id)];
-			return !!entry && entry.ready && entry.item === null && entry.revision > requestedAt;
+			return !!entry && entry.ready && entry.item === null && entry.stamp > requestedAt;
 		},
 		load(kind: WatchlistKind, id: number, retry = false): Promise<void> {
 			const key = keyOf(kind, id);
-			const current = pending.get(key);
+			const current = loads.get(key);
 			if (current) return current;
-			const entry = ensure(kind, id);
-			if (entry.ready && !retry) return Promise.resolve();
-			const version = entry.version;
-			const account = generation;
-			entry.error = '';
-			const request = watchlistItem(kind, id)
-				.then((item) => {
-					if (account === generation && entry.version === version) setItem(kind, id, item);
-				})
-				.catch((e: unknown) => {
-					if (account === generation && entry.version === version) entry.error = errorMessage(e);
-				})
+			if (ensure(kind, id).ready && !retry) return Promise.resolve();
+			const request = read(kind, id)
+				.catch(() => {})
 				.finally(() => {
-					if (pending.get(key) === request) pending.delete(key);
+					if (loads.get(key) === request) loads.delete(key);
 				});
-			pending.set(key, request);
+			loads.set(key, request);
 			return request;
 		},
-		seed(items: WatchlistItem[], requestedAt = revision) {
+		seed(items: WatchlistItem[], requestedAt = clock) {
 			for (const item of items) {
 				const entry = entries[keyOf(item.kind, item.tmdb_id)];
-				if (!entry || entry.revision <= requestedAt) setItem(item.kind, item.tmdb_id, item);
+				if (!entry || entry.stamp <= requestedAt) commit(ensure(item.kind, item.tmdb_id), item);
 			}
 		},
 		async save(kind: WatchlistKind, id: number, changes: { notes?: string; rank?: number } = {}) {
@@ -113,38 +134,29 @@ export function createWatchlistState() {
 			// Repeated Add actions cannot rewrite a confirmed saved entry.
 			if (entry.ready && entry.item && changes.notes === undefined && changes.rank === undefined)
 				return entry.item;
-			entry.busy = true;
-			const version = ++entry.version;
-			const account = generation;
-			try {
-				const item = await saveWatchlistItem(kind, id, changes);
-				if (account !== generation) return;
-				if (entry.version === version) setItem(kind, id, item);
-				else await reconcile(kind, id, account);
-				return entry.item;
-			} finally {
-				entry.busy = false;
-			}
+			return write(kind, id, () => saveWatchlistItem(kind, id, changes));
 		},
 		async remove(kind: WatchlistKind, id: number) {
-			const entry = ensure(kind, id);
-			if (entry.busy) return;
-			entry.busy = true;
-			const version = ++entry.version;
-			const account = generation;
-			try {
+			await write(kind, id, async () => {
 				await removeWatchlistItem(kind, id);
-				if (account !== generation) return;
-				if (entry.version === version) setItem(kind, id, null);
-				else await reconcile(kind, id, account);
-			} finally {
-				entry.busy = false;
-			}
+				return null;
+			});
 		},
-		movieMarked(id: number, account = generation) {
+		/**
+		 * MarkMovie removes membership atomically, even when its watch merges.
+		 * Callers pass the clock read before sending the mark: if the title
+		 * changed while it was in flight, only the server knows which won.
+		 */
+		movieMarked(id: number, account = generation, requestedAt = clock) {
 			if (account !== generation) return;
-			// MarkMovie removes membership atomically, even when its watch merges.
-			setItem('movie', id, null);
+			const entry = ensure('movie', id);
+			if (entry.stamp <= requestedAt) {
+				commit(entry, null);
+				return;
+			}
+			// A write in flight sees the new stamp and re-reads when it finishes.
+			entry.stamp = ++clock;
+			if (!entry.busy) void read('movie', id).catch(() => {});
 		}
 	};
 }

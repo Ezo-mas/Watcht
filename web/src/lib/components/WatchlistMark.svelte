@@ -4,7 +4,7 @@
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
 	import { stripCheck } from '#lib/strip.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { useWatchlist } from '#lib/watchlist.svelte.js';
+	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
 	import { releaseOption } from '#lib/when.js';
 	import { addedMessage } from '#lib/watched.js';
 	import WhenMenu from './WhenMenu.svelte';
@@ -16,11 +16,12 @@
 		if (busy) return;
 		busy = true;
 		const account = watchlist.generation;
+		const requestedAt = watchlistRevision();
 		try {
 			if (item.kind === 'movie') {
 				const result = await markMovie(item.tmdb_id, when);
 				if (account !== watchlist.generation) return;
-				watchlist.movieMarked(item.tmdb_id, account);
+				watchlist.movieMarked(item.tmdb_id, account, requestedAt);
 				onwatched();
 				toast.success(
 					result.merged_into === null

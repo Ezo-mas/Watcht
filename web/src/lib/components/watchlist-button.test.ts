@@ -3,7 +3,7 @@ import { render } from 'svelte/server';
 import WatchlistButton from './WatchlistButton.svelte';
 
 const fake = vi.hoisted(() => ({
-	entry: { item: { id: 1 }, ready: true, busy: false, error: '', version: 1, revision: 1 },
+	entry: { item: { id: 1 }, ready: true, busy: false, error: '', stamp: 1 },
 	load: vi.fn(),
 	save: vi.fn(),
 	remove: vi.fn()

@@ -153,6 +153,61 @@ describe('shared watchlist membership', () => {
 		expect(cache.entry('movie', 603).item).toEqual(movie);
 	});
 
+	it('ignores a membership read requested before a save that is still running', async () => {
+		const read = deferred<WatchlistItem | null>();
+		const saved = deferred<WatchlistItem>();
+		vi.mocked(watchlistItem).mockReturnValue(read.promise);
+		vi.mocked(saveWatchlistItem).mockReturnValue(saved.promise);
+		const cache = createWatchlistState();
+		const loading = cache.load('movie', 603);
+		const saving = cache.save('movie', 603);
+		read.resolve(null);
+		await loading;
+		expect(cache.entry('movie', 603)).toMatchObject({ ready: false, busy: true });
+		saved.resolve(movie);
+		expect(await saving).toEqual(movie);
+		expect(cache.entry('movie', 603)).toMatchObject({ ready: true, busy: false, item: movie });
+		expect(watchlistItem).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not seed a list page requested before a removal, and reports the removal', async () => {
+		vi.mocked(removeWatchlistItem).mockResolvedValue(undefined);
+		const cache = createWatchlistState();
+		cache.seed([movie]);
+		const requestedAt = watchlistRevision();
+		await cache.remove('movie', 603);
+		cache.seed([movie], requestedAt);
+		expect(cache.entry('movie', 603)).toMatchObject({ ready: true, item: null });
+		expect(cache.removedSince(movie, requestedAt)).toBe(true);
+		expect(cache.removedSince(movie, watchlistRevision())).toBe(false);
+	});
+
+	it('runs one write per title at a time and keeps the server result', async () => {
+		const saved = deferred<WatchlistItem>();
+		vi.mocked(saveWatchlistItem).mockReturnValue(saved.promise);
+		const cache = createWatchlistState();
+		const saving = cache.save('movie', 603, { notes: 'Later' });
+		expect(await cache.remove('movie', 603)).toBeUndefined();
+		expect(await cache.save('movie', 603, { notes: 'Again' })).toBeUndefined();
+		saved.resolve({ ...movie, notes: 'Later' });
+		await saving;
+		expect(saveWatchlistItem).toHaveBeenCalledTimes(1);
+		expect(removeWatchlistItem).not.toHaveBeenCalled();
+		expect(cache.entry('movie', 603)).toMatchObject({ busy: false, item: { notes: 'Later' } });
+	});
+
+	it('ignores a save response from the previous account', async () => {
+		const saved = deferred<WatchlistItem>();
+		vi.mocked(saveWatchlistItem).mockReturnValue(saved.promise);
+		const cache = createWatchlistState();
+		cache.setOwner(1);
+		const saving = cache.save('movie', 603);
+		cache.setOwner(2);
+		saved.resolve(movie);
+		expect(await saving).toBeUndefined();
+		expect(cache.entry('movie', 603).ready).toBe(false);
+	});
+
 	it('ignores the completion of a movie mark from the previous account', () => {
 		const cache = createWatchlistState();
 		cache.setOwner(1);
@@ -161,5 +216,29 @@ describe('shared watchlist membership', () => {
 		cache.seed([movie]);
 		cache.movieMarked(603, account);
 		expect(cache.entry('movie', 603).item).toEqual(movie);
+	});
+
+	it('asks the server when a movie mark finishes after a newer save', async () => {
+		vi.mocked(saveWatchlistItem).mockResolvedValue(movie);
+		vi.mocked(watchlistItem).mockResolvedValue(movie);
+		const cache = createWatchlistState();
+		const markSentAt = watchlistRevision();
+		await cache.save('movie', 603);
+		cache.movieMarked(603, cache.generation, markSentAt);
+		await vi.waitFor(() => expect(watchlistItem).toHaveBeenCalledTimes(1));
+		await vi.waitFor(() => expect(cache.entry('movie', 603).item).toEqual(movie));
+	});
+
+	it('offers a retry when a write fails on a title that never loaded', async () => {
+		const read = deferred<WatchlistItem | null>();
+		vi.mocked(watchlistItem).mockReturnValue(read.promise);
+		vi.mocked(saveWatchlistItem).mockRejectedValue(new ApiError(500, 'internal', 'Server error'));
+		const cache = createWatchlistState();
+		const loading = cache.load('movie', 603);
+		await expect(cache.save('movie', 603, { notes: 'Later' })).rejects.toThrow();
+		read.resolve(movie);
+		await loading;
+		expect(cache.entry('movie', 603)).toMatchObject({ ready: false, busy: false });
+		expect(cache.entry('movie', 603).error).not.toBe('');
 	});
 });
