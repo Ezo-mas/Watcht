@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Ezo-mas/watcht/internal/auth"
 	"github.com/Ezo-mas/watcht/internal/tracking"
@@ -16,7 +19,7 @@ type Ratings interface {
 	GetRating(context.Context, int64, tracking.RatingItem) (*tracking.Rating, error)
 	SetRating(context.Context, int64, tracking.RatingItem, int64) (tracking.Rating, error)
 	RemoveRating(context.Context, int64, tracking.RatingItem) error
-	Ratings(context.Context, int64, int64, int64) ([]tracking.RatingEntry, error)
+	Ratings(context.Context, int64, tracking.RatingsFilter, int64, int64) (tracking.RatingsPage, error)
 }
 
 type ratingHandlers struct {
@@ -126,11 +129,16 @@ func (h *ratingHandlers) list(w http.ResponseWriter, r *http.Request, u auth.Use
 		writeError(w, http.StatusBadRequest, "invalid_request", "invalid ratings pagination")
 		return
 	}
-	items, err := h.ratings.Ratings(r.Context(), u.ID, limit+1, offset)
+	filter, ok := parseRatingsFilter(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.ratings.Ratings(r.Context(), u.ID, filter, limit+1, offset)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
+	items := page.Entries
 	var next *int64
 	if int64(len(items)) > limit {
 		value := offset + limit
@@ -139,11 +147,13 @@ func (h *ratingHandlers) list(w http.ResponseWriter, r *http.Request, u auth.Use
 	out := make([]ratingEntryJSON, 0, len(items))
 	for _, item := range items {
 		entry := ratingEntryJSON{
-			ratingJSON: ratingResponse(item.Rating),
-			Kind:       item.Kind,
-			TMDBID:     item.TMDBID,
-			Title:      item.Title,
-			PosterURL:  tmdbImage("w342", item.PosterPath),
+			ratingJSON:  ratingResponse(item.Rating),
+			Kind:        item.Kind,
+			TMDBID:      item.TMDBID,
+			Title:       item.Title,
+			PosterURL:   tmdbImage("w342", item.PosterPath),
+			VoteAverage: item.TMDBVoteAverage,
+			ReleaseDate: item.ReleaseDate,
 		}
 		if item.Kind == tracking.RatingEpisode {
 			entry.EpisodeLinkable = &item.EpisodeLinkable
@@ -157,7 +167,57 @@ func (h *ratingHandlers) list(w http.ResponseWriter, r *http.Request, u auth.Use
 	writeJSON(w, http.StatusOK, struct {
 		Items      []ratingEntryJSON `json:"items"`
 		NextOffset *int64            `json:"next_offset"`
-	}{out, next})
+		Total      int64             `json:"total"`
+	}{out, next, page.Total})
+}
+
+// parseRatingsFilter reads the ratings list's kind, value, q, sort, and
+// order parameters. kind and value repeat; absent ones match everything.
+func parseRatingsFilter(w http.ResponseWriter, r *http.Request) (tracking.RatingsFilter, bool) {
+	query := r.URL.Query()
+	var f tracking.RatingsFilter
+	for _, kind := range query["kind"] {
+		switch k := tracking.RatingKind(kind); k {
+		case tracking.RatingMovie, tracking.RatingShow, tracking.RatingEpisode:
+			f.Kinds = append(f.Kinds, k)
+		default:
+			writeError(w, http.StatusBadRequest, "invalid_request", "kind must be movie, show, or episode")
+			return f, false
+		}
+	}
+	for _, raw := range query["value"] {
+		value, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || value < 1 || value > 10 {
+			writeError(w, http.StatusBadRequest, "invalid_request", "value must be an integer from 1 to 10")
+			return f, false
+		}
+		f.Values = append(f.Values, value)
+	}
+	f.Search = strings.TrimSpace(query.Get("q"))
+	if utf8.RuneCountInString(f.Search) > tracking.MaxRatingsSearch {
+		writeError(w, http.StatusBadRequest, "invalid_request", "q is too long")
+		return f, false
+	}
+	if query.Has("sort") {
+		switch sort := tracking.RatingSort(query.Get("sort")); sort {
+		case tracking.RatingSortRated, tracking.RatingSortValue, tracking.RatingSortTitle, tracking.RatingSortRelease:
+			f.Sort = sort
+		default:
+			writeError(w, http.StatusBadRequest, "invalid_request", "sort must be rated, value, title, or release")
+			return f, false
+		}
+	}
+	if query.Has("order") {
+		switch query.Get("order") {
+		case "asc":
+			f.Ascending = true
+		case "desc":
+		default:
+			writeError(w, http.StatusBadRequest, "invalid_request", "order must be asc or desc")
+			return f, false
+		}
+	}
+	return f, true
 }
 
 func (h *ratingHandlers) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -189,6 +249,8 @@ type ratingEntryJSON struct {
 	TMDBID          int64               `json:"tmdb_id"`
 	Title           string              `json:"title"`
 	PosterURL       string              `json:"poster_url"`
+	VoteAverage     float64             `json:"tmdb_vote_average"`
+	ReleaseDate     string              `json:"release_date"`
 	ShowTMDBID      *int64              `json:"show_tmdb_id,omitempty"`
 	ShowTitle       *string             `json:"show_title,omitempty"`
 	SeasonNumber    *int64              `json:"season_number,omitempty"`
