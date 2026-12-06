@@ -7,7 +7,9 @@ milestone status.
 
 ## Maintainer decisions
 
-- Marking a movie watched removes it from the user's watchlist.
+- Marking a movie watched removes it from the user's watchlist, and
+  Jellyfin/Plex scrobbles do; imports don't (maintainer decision,
+  2026-12-06).
 - Shows stay on the watchlist until the user removes them; watching one
   episode does not remove a show.
 - Watchlist and list selection are separate controls: a bookmark icon
@@ -24,8 +26,8 @@ milestone status.
 Confirmed by the maintainer on 2026-11-30. Movie removal belongs in the
 same transaction as the manual watch mark, including when that mark
 merges with an existing watch. Removing history does not restore a
-watchlist entry. Generic import and webhook behavior is not changed by
-this manual-mark decision.
+watchlist entry. Jellyfin and Plex movie scrobbles remove it the same way;
+imports never touch the watchlist.
 
 ## Scope
 
