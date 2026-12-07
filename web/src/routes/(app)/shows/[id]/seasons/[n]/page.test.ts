@@ -324,7 +324,9 @@ describe('season page', () => {
 		);
 		expect(list).not.toContain('Choose when you watched');
 		expect(list).toContain('aria-label="Add S01E02 to watchlist (coming in a later update)"');
-		expect(list).toContain('83%');
+		// TMDB's score is on the still's rating badge (2026-12-07), no longer a bar percentage.
+		expect(list).toContain('aria-label="TMDB score 8.3. Your rating of S01E01 “Pilot”"');
+		expect(list).not.toContain('83%');
 		// Season 1's first episode opens the series; its last closes the season
 		// (season 2 exists).
 		expect(list).toContain('Series premiere');

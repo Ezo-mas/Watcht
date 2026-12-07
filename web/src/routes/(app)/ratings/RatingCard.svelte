@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { RatingEntry } from '#lib/api/types.js';
-	import PosterCard from '#lib/components/PosterCard.svelte';
 	import SourceMark from '#lib/components/SourceMark.svelte';
-	import StripRating from '#lib/components/StripRating.svelte';
-	import StripWatchlist from '#lib/components/StripWatchlist.svelte';
+	import TitleCard from '#lib/components/TitleCard.svelte';
 	import { formatDate } from '#lib/format.js';
-	import { episodeCode, tmdbPercent } from '#lib/media.js';
+	import { episodeCode } from '#lib/media.js';
 	import { ratingSpoken, ratingWord } from '#lib/rating-scale.js';
 	import { useRatings } from '#lib/ratings.svelte.js';
 
@@ -54,16 +52,27 @@
 </script>
 
 <!--
-	A rated title (DESIGN.md, Ratings): the same card and bar as everywhere
-	else, then under the title your score with its word, the day you rated
-	it, and TMDB's score beside it for comparison.
+	A rated title (DESIGN.md, Ratings): the same card, badge, and bar as
+	everywhere else, then under the title your score with its word, the
+	day you rated it, and TMDB's score beside it for comparison.
 -->
-<PosterCard
+<TitleCard
 	{href}
 	poster={item.poster_url}
 	{label}
 	linkId="rated-{item.kind}-{item.tmdb_id}"
 	tooltip={item.kind === 'episode' ? `${name}${opensShow ? ' · Opens show' : ''}` : label}
+	title={{
+		kind: item.kind,
+		tmdbId: item.tmdb_id,
+		name,
+		release: item.release_date,
+		community: item.tmdb_vote_average
+	}}
+	listed={item.kind === 'episode'
+		? { kind: 'show', tmdbId: item.show_tmdb_id, title: item.show_title }
+		: { kind: item.kind, tmdbId: item.tmdb_id, title: label }}
+	checkId="mark-rated-{item.kind}-{item.tmdb_id}"
 >
 	<span
 		class="block truncate text-[0.9375rem] leading-snug font-semibold text-ink group-hover/link:underline"
@@ -109,16 +118,4 @@
 			</span>
 		{/if}
 	</span>
-
-	{#snippet bar()}
-		<StripWatchlist
-			target={item.kind === 'episode'
-				? { kind: 'show', tmdbId: item.show_tmdb_id, title: item.show_title }
-				: { kind: item.kind, tmdbId: item.tmdb_id, title: label }}
-		/>
-		<StripRating
-			rating={tmdbPercent(item.tmdb_vote_average)}
-			target={{ kind: item.kind, tmdbId: item.tmdb_id, title: name }}
-		/>
-	{/snippet}
-</PosterCard>
+</TitleCard>

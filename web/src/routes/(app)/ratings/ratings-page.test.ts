@@ -80,9 +80,10 @@ describe('a card on the Ratings page', () => {
 		expect(body).not.toContain('TMDB rating');
 	});
 
-	it('keeps the normal card bar: the watchlist buttons and the star with TMDB’s score', () => {
+	it('keeps the normal card: the watchlist buttons, and the badge with TMDB’s score', () => {
 		const body = card(movie);
-		expect(body).toContain('aria-label="TMDB rating 83%. Your rating of The Matrix"');
+		// The rating moved off the bar into the poster's corner badge (2026-12-07).
+		expect(body).toContain('aria-label="TMDB score 8.3. Your rating of The Matrix"');
 		expect(body).toMatch(/aria-label="[^"]*(watchlist|list)[^"]*The Matrix/i);
 		// No score in place of the bar.
 		expect(body).not.toMatch(/>\s*8\/10\s*</);

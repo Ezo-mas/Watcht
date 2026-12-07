@@ -5,7 +5,10 @@
 	import { stripBar } from '#lib/strip.js';
 	import { longPress } from '#lib/long-press.js';
 	import Artwork from './Artwork.svelte';
+	import type { CommunityScore } from '#lib/card-rating.js';
+	import type { RatingTarget } from '#lib/ratings.svelte.js';
 	import CardActionsDialog from './CardActionsDialog.svelte';
+	import CardRating from './CardRating.svelte';
 
 	interface Props {
 		/** Where the card leads (a resolve() result): the poster and the caption both open it. */
@@ -24,7 +27,17 @@
 		children: Snippet;
 		/** The action bar attached under the poster: buttons, never inside the link. */
 		bar?: Snippet;
-		/** Extra touch shortcut; these actions must also be reachable from the visible bar. */
+		/**
+		 * The rating badge in the poster's top-right corner: the community
+		 * score and your rating, which it opens (CardRating).
+		 */
+		rating?: { target: RatingTarget; community?: CommunityScore; quick?: boolean };
+		/** More controls over the poster (a watchlist card's note button along its bottom). */
+		overlay?: Snippet;
+		/**
+		 * The touch long-press shortcut (CardActionsDialog); every action in it
+		 * must also be on the card itself (the bar, the badge, the overlay).
+		 */
 		actions?: Snippet<[close: () => void]>;
 		/**
 		 * How much of it is watched, 0 to 1: a thin sage bar along the
@@ -44,13 +57,14 @@
 		corner,
 		children,
 		bar,
+		rating,
+		overlay,
 		actions,
 		progress,
 		class: className
 	}: Props = $props();
 	let card = $state<HTMLElement>();
 	let actionMenu = $state<CardActionsDialog>();
-	let actionsOpen = $state(false);
 </script>
 
 <!--
@@ -60,14 +74,14 @@
 	bar sits above it. The focus ring goes round the whole card.
 	`isolate` keeps the bar's z-index inside the card, under sticky headings;
 	while a disclosure in the bar is open (a when-choice), the card rises
-	over its neighbours (z-20, still under the sticky header), so they
-	don't cover it.
+	over its neighbours and the sticky day or month headings (z-15), still
+	under the sticky header (z-20), so they don't cover it.
 -->
 <div
 	bind:this={card}
 	{@attach actions ? longPress(() => actionMenu?.show()) : undefined}
 	class={[
-		'relative isolate flex flex-col rounded-sm has-[[aria-expanded=true]]:z-20 has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-focus',
+		'group/card relative isolate flex flex-col rounded-sm has-[[aria-expanded=true]]:z-15 has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-focus',
 		className
 	]}
 >
@@ -86,24 +100,10 @@
 				>{corner}</span
 			>
 		{/if}
-		{#if actions}
-			<button
-				type="button"
-				aria-label="Card actions for {label}"
-				aria-haspopup="dialog"
-				aria-expanded={actionsOpen}
-				onclick={() => actionMenu?.show()}
-				class="absolute top-1.5 right-1.5 z-10 grid size-9 place-items-center rounded-md bg-screen/80 text-on-screen hover:bg-screen focus-visible:outline-on-screen-accent sm:hidden"
-			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="currentColor"
-					><circle cx="3" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle
-						cx="13"
-						cy="8"
-						r="1.25"
-					/></svg
-				>
-			</button>
+		{#if rating}
+			<CardRating {...rating} />
 		{/if}
+		{#if overlay}{@render overlay()}{/if}
 	</div>
 	{#if progress !== undefined}
 		<div aria-hidden="true" class={['h-1 overflow-hidden bg-line', !bar && 'rounded-b-sm']}>
@@ -137,12 +137,5 @@
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 </div>
 {#if actions}
-	<CardActionsDialog
-		bind:this={actionMenu}
-		bind:open={actionsOpen}
-		title={label}
-		{poster}
-		anchor={card}
-		{actions}
-	/>
+	<CardActionsDialog bind:this={actionMenu} title={label} {poster} anchor={card} {actions} />
 {/if}

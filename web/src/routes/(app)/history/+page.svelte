@@ -15,16 +15,12 @@
 	import Button from '#lib/components/Button.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import PosterCard from '#lib/components/PosterCard.svelte';
-	import StripRating from '#lib/components/StripRating.svelte';
-	import StripWatchlist from '#lib/components/StripWatchlist.svelte';
+	import TitleCard from '#lib/components/TitleCard.svelte';
 	import WatchedCheck from '#lib/components/WatchedCheck.svelte';
-	import WatchlistButton from '#lib/components/WatchlistButton.svelte';
-	import ListChooser from '#lib/components/ListChooser.svelte';
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
 	import { formatWatch } from '#lib/format.js';
 	import { dayHeading, dayTotal, groupByDay, insertEntry } from '#lib/history.js';
-	import { episodeCode, tmdbPercent } from '#lib/media.js';
+	import { episodeCode } from '#lib/media.js';
 	import { searchOverlay } from '#lib/search-overlay.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { sourceLabel } from '#lib/watched.js';
@@ -275,15 +271,34 @@
 					{@const code = ep ? episodeCode(ep.season_number, ep.episode_number) : ''}
 					{@const title = ep ? ep.name : (entry.movie?.title ?? '')}
 					{@const source = sourceLabel(entry.source)}
-					{@const rating = tmdbPercent(ep ? ep.vote_average : (entry.movie?.vote_average ?? 0))}
 					{@const when = formatWatch(entry)}
 					<li>
-						<PosterCard
+						<TitleCard
 							href={hrefOf(entry)}
 							poster={ep ? ep.show.poster_url || ep.still_url : (entry.movie?.poster_url ?? '')}
 							label={ep ? ep.show.name : title}
 							linkId="entry-{entry.id}"
 							corner={source}
+							title={ep
+								? {
+										kind: 'episode',
+										tmdbId: ep.tmdb_id,
+										name: `${ep.show.name} ${code}`,
+										release: ep.air_date,
+										community: ep.vote_average
+									}
+								: {
+										kind: 'movie',
+										tmdbId: entry.movie!.tmdb_id,
+										name: title,
+										release: entry.movie!.release_date,
+										community: entry.movie!.vote_average
+									}}
+							listed={ep
+								? { kind: 'show', tmdbId: ep.show.tmdb_id, title: ep.show.name }
+								: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
+							checkId="check-{entry.id}"
+							checkAction="Watch history actions"
 						>
 							<!-- One line each, so every card is the same height; the tooltip has the rest. -->
 							<span
@@ -302,7 +317,7 @@
 									>{/if}
 							</span>
 
-							{#snippet bar()}
+							{#snippet check()}
 								<!-- Every card here is watched; the check's menu removes it or adds another play. -->
 								<WatchedCheck
 									name={describe(entry)}
@@ -316,38 +331,8 @@
 									onremoveall={() => removeAll(entry)}
 									onadd={(w) => addPlay(entry, w)}
 								/>
-								<StripWatchlist
-									target={ep
-										? { kind: 'show', tmdbId: ep.show.tmdb_id, title: ep.show.name }
-										: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
-								/>
-								<StripRating
-									{rating}
-									target={ep
-										? { kind: 'episode', tmdbId: ep.tmdb_id, title: `${ep.show.name} ${code}` }
-										: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
-								/>
 							{/snippet}
-							{#snippet actions(close)}
-								<Button
-									variant="quiet"
-									onclick={() => {
-										close();
-										document.getElementById(`check-${entry.id}`)?.click();
-									}}>Watch history actions</Button
-								>
-								<WatchlistButton
-									kind={ep ? 'show' : 'movie'}
-									tmdbId={ep ? ep.show.tmdb_id : entry.movie!.tmdb_id}
-									title={ep ? ep.show.name : title}
-								/>
-								<ListChooser
-									kind={ep ? 'show' : 'movie'}
-									tmdbId={ep ? ep.show.tmdb_id : entry.movie!.tmdb_id}
-									title={ep ? ep.show.name : title}
-								/>
-							{/snippet}
-						</PosterCard>
+						</TitleCard>
 					</li>
 				{/each}
 			</ul>

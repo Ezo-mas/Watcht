@@ -6,7 +6,7 @@
 	import type { Episode, EpisodeWatched, MarkWhen } from '#lib/api/types.js';
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
 	import { formatDay, formatWatch } from '#lib/format.js';
-	import { episodeCode, formatRuntime, tmdbPercent } from '#lib/media.js';
+	import { episodeCode, formatRuntime } from '#lib/media.js';
 	import type { Milestone } from '#lib/seasons.js';
 	import { hasAired, playsLabel } from '#lib/watched.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -14,7 +14,7 @@
 	import { releaseOption } from '#lib/when.js';
 	import Artwork from './Artwork.svelte';
 	import Badge from './Badge.svelte';
-	import StripRating from './StripRating.svelte';
+	import CardRating from './CardRating.svelte';
 	import StripWatchlist from './StripWatchlist.svelte';
 	import WhenMenu from './WhenMenu.svelte';
 
@@ -45,7 +45,6 @@
 	// The server's rule: an air date counts from noon UTC that day.
 	const aired = $derived(hasAired(episode.air_date, now));
 	const release = $derived(releaseOption('Air date', episode.air_date, now));
-	const rating = $derived(tmdbPercent(episode.vote_average));
 
 	let busy = $state(false);
 	let check = $state<HTMLElement>();
@@ -127,21 +126,28 @@
 
 <!--
 	One episode of a season, after classic Trakt's season page: an episode
-	card on the left (the still, and the dark bar with the watched check,
-	the watchlist placeholder, and TMDB's score), and the code and title,
+	card on the left (the still with the rating badge, and the dark bar
+	with the watched check and the watchlist placeholder), and the code and title,
 	badges, and overview on the right. On phones the card sits above. Its
 	heading is an h3, under the Episodes h2.
 -->
 <li
-	class="relative isolate grid gap-3 py-4 has-[[aria-expanded=true]]:z-20 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
+	class="relative isolate grid gap-3 py-4 has-[[aria-expanded=true]]:z-15 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
 >
 	<div class="self-start">
-		<!-- The title is the link; the still repeats it for the mouse only. -->
-		<!-- eslint-disable svelte/no-navigation-without-resolve -->
-		<a {href} tabindex="-1" aria-hidden="true" data-sveltekit-preload-data="tap" class="block">
-			<Artwork src={episode.still_url} kind="still" lazy class="rounded-t-sm" />
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		<div class="relative">
+			<!-- The title is the link; the still repeats it for the mouse only. -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<a {href} tabindex="-1" aria-hidden="true" data-sveltekit-preload-data="tap" class="block">
+				<Artwork src={episode.still_url} kind="still" lazy class="rounded-t-sm" />
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<!-- The rating badge, as on poster cards: TMDB's score and yours, which it opens. -->
+			<CardRating
+				target={{ kind: 'episode', tmdbId: episode.tmdb_id, title: `${code} “${episode.name}”` }}
+				community={{ value: episode.vote_average, source: 'TMDB' }}
+			/>
+		</div>
 		<!--
 			Dark in both themes: the screen's text colours on `strip`. No
 			padding: the check sits flush in the card's bottom-left corner.
@@ -178,10 +184,6 @@
 				</div>
 			{/if}
 			<StripWatchlist what={code} />
-			<StripRating
-				{rating}
-				target={{ kind: 'episode', tmdbId: episode.tmdb_id, title: `${code} “${episode.name}”` }}
-			/>
 		</div>
 	</div>
 
