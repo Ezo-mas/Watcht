@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Rating, RatingKind, RatingsPage } from './types';
+import type { Rating, RatingKind, RatingsPage, RatingsQuery } from './types';
 
 const resource = { movie: 'movies', show: 'shows', episode: 'episodes' };
 
@@ -29,7 +29,29 @@ export function removeRating(kind: RatingKind, id: number, fetchFn?: typeof fetc
 	return api('DELETE', itemPath(kind, id), undefined, fetchFn);
 }
 
-export function ratingsPage(offset = 0, limit = 50, fetchFn?: typeof fetch): Promise<RatingsPage> {
-	const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-	return api('GET', `/api/v1/ratings?${query}`, undefined, fetchFn);
+/**
+ * The query string for a page of the ratings list (no "?"): kind and value
+ * repeat, q only when there's text, and sort and order always, so the
+ * server never has to guess a direction.
+ */
+export function ratingsListQuery(view: RatingsQuery, offset = 0, limit = 50): string {
+	const query = new URLSearchParams();
+	for (const kind of view.kinds) query.append('kind', kind);
+	for (const value of view.values) query.append('value', String(value));
+	const q = view.q.trim();
+	if (q) query.set('q', q);
+	query.set('sort', view.sort);
+	query.set('order', view.order);
+	query.set('limit', String(limit));
+	query.set('offset', String(offset));
+	return query.toString();
+}
+
+export function ratingsPage(
+	view: RatingsQuery,
+	offset = 0,
+	limit = 50,
+	fetchFn?: typeof fetch
+): Promise<RatingsPage> {
+	return api('GET', `/api/v1/ratings?${ratingsListQuery(view, offset, limit)}`, undefined, fetchFn);
 }
