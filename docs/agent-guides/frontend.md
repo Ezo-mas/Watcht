@@ -142,7 +142,7 @@ when the app itself can't start; keep the two in step. Shared pieces live
 in `src/lib/components/`: forms and pages (`Button`, `Field`, `CardPage`,
 `Panel`, `Notice`, `InlineConfirm`, `Wordmark`, `Kbd`; action results go
 to `toast` from `#lib/toast.svelte.js`, which the layout's `Toaster`
-shows), catalog pieces
+shows; a success toast can carry one action, such as Undo), catalog pieces
 (`Artwork`, `Badge`, `Facts`, `EpisodeRow`, a season's episode card and
 text; `EpisodesFetching`, an episode list's pending state; `ListControls`,
 the placeholder sort and filter row over season grids and episode
@@ -161,20 +161,32 @@ its watched state and plays menu; `ProgressButton`, the show and season
 action column's watched state; `ShowActions`, the show's action column
 on the show and All episodes pages; `TitleActions` under both;
 `MenuPopover`, the popover menu shell the plays and progress menus and
-`WatchedCheck` share;
-`PosterCard`, the poster, action bar, and caption card that `/history`
-and a show's seasons use and the watchlist and dashboard will reuse; its
-bar's classes are in `#lib/strip.js`, shared with the episode card's,
-and `StripWatchlist` and `StripRating` are the bar's list/bookmark actions
-and its star (TMDB's score, and your rating through `RatingDialog`); `WatchlistButton` and `ListChooser` provide the same
+`WatchedCheck` share (`prefer="above"` opens it above its anchor);
+`PosterCard`, the poster, action bar, and caption card that a show's
+seasons use; `TitleCard`, the one card for a title on it (data in
+`CardTitle` from `#lib/title-card.js`), which `/history`, the watchlist,
+and the Ratings page use so every card has the same actions: the rating
+badge, the watched check (history passes its own; otherwise `CardMark`,
+the neutral Mark as watched), the watchlist buttons, and the long-press
+actions. Its bar's classes are in `#lib/strip.js`, shared with the
+episode card's; `StripWatchlist` is the bar's list/bookmark actions;
+`CardRating` is the badge over the poster's (or episode still's)
+top-right corner: the community score (TMDB's today, a generic slot
+that will become an average across sources) and your rating, quick
+stars on mouse hover, and `RatingDialog` on click (its text in
+`badgeView` from `#lib/card-rating.js`). No card has a ⋯ menu.
+`WatchlistButton` and `ListChooser` provide the same
 watchlist and list-picker actions in title columns. Every bar button has
 a `Tooltip` (hover and keyboard focus, never focusable; pass `id` and
 `aria-describedby` only when it adds to the button's name).
 Personal ratings: `StarRating` is the 1–10 star slider (pure key and
 pointer rules in `#lib/star-rating.js`, the score words in
 `#lib/rating-scale.js`); `YourRating` wires it to the ratings state, as
-the ratings band's entry (`TitlePage`'s `rate` prop) or inside
-`RatingDialog`, the modal the card bar's star opens. The app layout
+the ratings band's compact button with its popover above
+(`TitlePage`'s `rate` prop) or inside `RatingDialog`, the modal the
+card's badge opens. Every rating control saves through `rateTitle` in
+`#lib/rate.js` (the toast, Undo after a removal, which takes effect
+with no confirm, and the list update). The app layout
 provides the state from `#lib/ratings.svelte.js`, keyed by item kind and
 TMDB ID and reset when the signed-in user changes. A successful mutation
 invalidates `app:ratings` so the personal list reloads, except on the
@@ -183,7 +195,7 @@ Ratings page: it provides a handler (`provideRatingsList` in
 the card in place, keeping loaded pages, scroll, and focus. The page
 reads `ratingsRevision()` before fetching and `seed`s the state from its
 list inside an untracked `$derived.by`, before the cards render (from an
-`$effect`, each card's star would already have asked); titles changed
+`$effect`, each card's badge would already have asked); titles changed
 since keep their answer. The watchlist page seeds `WatchlistState` the
 same way. The page's URL state (filters, sort, grouping) is parsed and
 written by `#lib/ratings-view.js`.
@@ -191,9 +203,12 @@ Card bars hide the bookmark once the title is saved; the title pages'
 button and the Watchlist row inside `ListChooser` pass `allowRemove` and
 offer confirmed removal; the card actions dialog's bookmark stays inert
 once saved. Keep the saved blue state distinct from loading, and never
-give an inert shortcut a popover target. `WatchlistNote` edits a note
-(no position), `WatchlistMore` is a watchlist card's ⋯ menu (note,
-removal), and `WatchlistMark` marks a saved movie/show. The watchlist
+give an inert shortcut a popover target. `WatchlistNote` is a watchlist
+card's note button over the poster ("Add note" or "Read note", from
+`noteButton` in `#lib/note-button.js`), its slide-up reveal, and the
+editor (no position); removal is the list chooser's Watchlist row. The
+watchlist page's `ReorderControls` is the Reorder toggle and the green
+Done check. The watchlist
 page's sort lives in its URL (`parseWatchlistView` and
 `watchlistViewQuery` in `#lib/watchlist-view.js`, with the move
 helpers), and Reorder drags with `startDrag` from `#lib/grid-drag.js`. Custom-list
@@ -212,7 +227,8 @@ search
 (`SearchView`, `SearchResultRow`, `SearchOverlay`), and the app frame
 (`UserMenu`, `AppFooter`, `TmdbAttribution`); reuse them before adding
 new ones. Destructive actions use `InlineConfirm`, never
-`window.confirm`. API errors become UI text through `errorMessage()` in
+`window.confirm` (removing a rating is the exception: at once, with
+Undo in its toast). API errors become UI text through `errorMessage()` in
 `#lib/errors.js`, which maps error codes and falls back to the server's
 message; catalog calls pass `catalogMessages`. A page `load` turns a failed call
 into an error page with `loadError()` (`#lib/load-error.js`), or

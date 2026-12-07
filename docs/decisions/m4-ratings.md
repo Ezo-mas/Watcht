@@ -88,6 +88,41 @@ DESIGN.md's Ratings section has the details.
 - The title filter's timer and the toolbar build on the view last asked
   for, so a quick second change keeps the first.
 
+## Cards and band round (maintainer direction, 2026-12-07)
+
+DESIGN.md's Poster cards and Ratings sections have the details. This
+round supersedes the earlier notes on the card bar's star, confirmed
+removal, and "score badges on posters (left out on purpose)".
+
+- **Rating badge on cards.** The star and TMDB percentage left the card
+  bar. A badge over the poster's top-right corner (`CardRating`) stacks
+  a community score over your slot: a gold star and your score, or
+  "Rate". Community first because the band reads the same way (sources,
+  then YOU) and your slot stays put whether or not there's a community
+  score. A click or tap opens the rating dialog; with a mouse, hovering
+  shows ten quick stars under it, and a click on one saves. The quick
+  stars are mouse-only and hidden from assistive tech, since the dialog
+  does the same from the focusable badge. Episode rows put the badge on
+  the still; seasons have none.
+- **The community score (maintainer decision, 2026-12-07).** The badge's
+  first number is TMDB's vote average for now (one decimal, labelled
+  TMDB, hidden at 0). It will later become an average across sources,
+  not an IMDb score, so the slot is generic in code (the `community`
+  prop, `CommunityScore` in `#lib/card-rating.js`) and in DESIGN.md.
+  Averaging needs more sources (M8) and an API field for the average.
+- **One card for every view.** History, the watchlist, and the Ratings
+  page share `TitleCard`, so Ratings cards gained Mark as watched. No
+  card has a ⋯ menu any more (see the watchlist decisions).
+- **Ratings band.** The inline star line became a compact button ("★ 8
+  Great" or "Rate") that opens the stars in a small popover above it,
+  with the same contents as the card dialog.
+- **Removal is immediate everywhere** (band, card dialog, Ratings page,
+  the Delete key), with no confirm. The toast has Undo, which saves the
+  old score back as a new rating: its date becomes today's and an
+  imported rating's raw payload isn't restored (the API has no restore,
+  and the confirm existed to protect those; the maintainer chose speed).
+  All rating controls save through `rateTitle` in `#lib/rate.js`.
+
 ## Verification
 
 - `make check` passed on Windows with all 396 web tests and the built
@@ -110,3 +145,12 @@ DESIGN.md's Ratings section has the details.
   a browser, focus after removal, and the removal animation weren't
   tested. The pointer rules weren't tried with a screen reader or a
   real touch screen, and no browser walkthrough was done this round.
+- Cards and band round (2026-12-07): `make check` passed on Fedora
+  (Node 24): Go lint with 0 issues, svelte-check with 0 errors, all 555
+  web tests in 58 files, and the built binary's smoke test. Browser
+  checks against a throwaway database at 1440 × 900 (light and dark),
+  1280 × 720 (history, light), and 390 × 844 (watchlist light, Ratings
+  dark) covered the badge states, quick stars, the band popover,
+  removal with Undo, note reveal, and Reorder's Done. Not verified: a
+  real touch screen (taps and long-press were simulated), a screen
+  reader, and the watchlist at 390 in dark.
