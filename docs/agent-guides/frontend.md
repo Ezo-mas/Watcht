@@ -166,14 +166,21 @@ on the show and All episodes pages; `TitleActions` under both;
 and a show's seasons use and the watchlist and dashboard will reuse; its
 bar's classes are in `#lib/strip.js`, shared with the episode card's,
 and `StripWatchlist` and `StripRating` are the bar's list/bookmark actions
-and TMDB score; `WatchlistButton` and `ListChooser` provide the same
+and its star (TMDB's score, and your rating through `RatingDialog`); `WatchlistButton` and `ListChooser` provide the same
 watchlist and list-picker actions in title columns. Every bar button has
 a `Tooltip` (hover and keyboard focus, never focusable; pass `id` and
 `aria-describedby` only when it adds to the button's name).
-`RatingButton` opens the personal score picker in the title action column.
-The app layout provides the state from `#lib/ratings.svelte.js`, keyed by
-item kind and TMDB ID and reset when the signed-in user changes. A successful
-mutation invalidates `app:ratings` so the personal list reloads.
+Personal ratings: `StarRating` is the 1–10 star slider (pure key and
+pointer rules in `#lib/star-rating.js`, the score words in
+`#lib/rating-scale.js`); `YourRating` wires it to the ratings state, as
+the ratings band's entry (`TitlePage`'s `rate` prop) or inside
+`RatingDialog`, the modal the card bar's star opens. The app layout
+provides the state from `#lib/ratings.svelte.js`, keyed by item kind and
+TMDB ID and reset when the signed-in user changes. A successful mutation
+invalidates `app:ratings` so the personal list reloads; the Ratings page
+reads `ratingsRevision()` before fetching and `seed`s the state from its
+list, skipping titles changed since. The page's URL state (filters,
+sort, grouping) is parsed and written by `#lib/ratings-view.js`.
 Card bars hide the bookmark once the title is saved; the title pages'
 button and the Watchlist row inside `ListChooser` pass `allowRemove` and
 offer confirmed removal; the card actions dialog's bookmark stays inert

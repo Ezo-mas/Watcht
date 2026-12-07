@@ -57,6 +57,7 @@ Pine and sage neutrals with a burnt orange accent. Both themes follow
 | `watched-part` | `#2c4428` | `#435941` | A partly watched check on the strip (a season card): a sage tint fill |
 | `on-watched-part` | `#a3c48f` | `#b5d3a1` | The check icon on `watched-part`: a light sage, since the strip is dark in both themes |
 | `listed` | `#2b6f86` | `#8cc7d9` | On the watchlist: title button text/tint, filled card bookmark and list squares |
+| `rated` | `#b47700` | `#f0b84c` | Your rating on page surfaces: filled stars (dialog, cards, pressed score chips) and the large score in the rating dialog. UI and large text only |
 | `on-listed` | `#ffffff` | `#0e1712` | Icon on a filled `listed` square (the card strip is dark in both themes) |
 | `tmdb-logo` | `#000000` | `#ffffff` | Fill of TMDB's logo mask only (see Footer and attribution) |
 | `strip` | `#14201a` | `#223428` | The poster card's action bar: dark in both themes, lifted off the canvas in dark |
@@ -64,7 +65,9 @@ Pine and sage neutrals with a burnt orange accent. Both themes follow
 **The screen.** The title hero is dark in both themes, so artwork and the
 title over it look the same either way: `screen` `#0e1712`, `on-screen`
 `#f1f5f1`, `on-screen-muted` `#c3d0c5`, `on-screen-accent` `#eb8f55`.
-These don't switch with the theme. In dark the hero fades into the canvas;
+Your rating's gold on the screen and the strip is `on-screen-rated`
+`#f2bb4b`, kept apart from TMDB's orange score beside it. These don't
+switch with the theme. In dark the hero fades into the canvas;
 in light it ends in a hard edge that the poster overlaps. The theme's
 focus ring isn't tuned for the screen, so anything focusable on it (the
 breadcrumb pill's links on season and episode pages) draws its ring in
@@ -94,6 +97,9 @@ Contrast (WCAG 2.1; AA is 4.5 for text, 3 for UI and large text):
 | on-screen on the breadcrumb pill (`screen` at 70%), over pure white | 6.2 | same |
 | Hero over a pure white backdrop (the bottom fade), sampled at 1440 (390): title (on-screen) at its top edge / base; year (on-screen-muted); score (on-screen-accent); TMDB mark (on-screen) | 5.2 / 7.2 (5.2); 3.6 (3.4); 4.4 (4.3); 10.2 | same |
 | canvas on ink (the `strong` badge) | 14.8 | 15.5 |
+| rated on canvas / surface / raised (UI and large text) | 3.3 / 3.7 / 3.0 | 10.1 / 9.3 / 8.3 |
+| rated star on the pressed chip (15% accent tint) | 3.1 | 7.5 |
+| on-screen-rated on screen / strip (light) / strip (dark) | 10.4 / 9.6 / 7.5 | same |
 | watched fill on strip (UI); surface (the check) on watched | 3.3; 4.9 | 5.5; 6.9 |
 | watched-hover on strip; surface (the check) on watched-hover | 2.5; 6.6 | 4.0; 5.1 |
 | Card check, not watched: on-screen-muted (the check) on strip | 10.5 | 8.3 |
@@ -185,12 +191,12 @@ Season and episode pages).
 │ ┌──────┐                                                           │
 │ │      │   Title 1999                                              │
 ├─│poster│───────────────────────────────────────────────────────────┤
-│ │ 2:3  │   [TMDB] 8.3                                              │ ratings band
+│ │ 2:3  │   [TMDB] 8.3 │ [YOU] ★★★★★★★★☆☆ 8 Great ×              │ ratings band
 ├─│      │───────────────────────────────────────────────────────────┤
 │ │      │   LABEL value  LABEL value …   (Facts)  │[✓ 2 plays    | + ]│
 │ └──────┘   Tagline, italic, muted               │[  6 Nov, 22:31|  ]│
 │ OVERVIEW →  Overview, max 72ch                  │[Add to watchlist ]│
-│ STATS    →                                      │[Rate it          ]│
+│ STATS    →                                      │[Add to list      ]│
 │ PEOPLE   →                                      │[Where to watch   ]│
 │ …           Stats / People / Videos (movie)                         │
 │ [IMDb][TMDB] as wide as the overview and actions together           │
@@ -244,6 +250,22 @@ Season and episode pages).
   vote count: its tooltip is "TMDB rating 7.8", and screen readers hear
   "TMDB rating 7.8 out of 10". Seasons show the mean of positive
   episode scores, to one decimal; no band when none are rated.
+  - *Your rating* (`YourRating`; movies, shows, episodes; maintainer
+    decision, 2026-12-06): after the sources, past a thin divider
+    (`on-screen` 25%, from `sm`), a "YOU" mark in `on-screen-rated`
+    (the TMDB mark's outlined pill, so it reads as one more source),
+    the star line (see Ratings), then the score and its word ("**8**
+    Great": the number 20 px bold in `on-screen-rated`, the word 14 px
+    `on-screen-muted`), or "Rate it" before you rate. A × (40 / 32 px,
+    tooltip "Remove rating") opens a confirm under it ("Remove your
+    8/10 for The Matrix?", Remove rating / Cancel); the question takes
+    focus, and after removing, focus goes back to the stars. Saving
+    and removing are toasts ("Rated The Matrix 8/10.", "Removed your
+    rating for The Matrix."). The band shows when there's a source or
+    something to rate, so a title without TMDB votes still has your
+    stars. On phones the mark, score, and × come first and the stars
+    take their own line under them. Seasons and All episodes have no
+    stars (there are no season ratings).
 - **Poster column** (`aside`): the poster (`rounded-md`, a soft shadow),
   the section list, and the link icons. From `sm` it spans every row of
   the body but the last section's and is sticky, so it stays in view down
@@ -325,10 +347,9 @@ Season and episode pages).
     watchlist", switching to "Remove from watchlist…" on hover and
     keyboard focus, and a click opens the confirm ("Remove The Matrix
     from your watchlist?", Remove / Cancel). Focus stays on the button
-    both ways. The list chooser's Watchlist row offers the same. "Rate it"
-    opens a personal 1–10 rating picker for movies, shows, and episodes.
-    After saving, the button displays the current score and opens the
-    same picker to change or remove it. "Where to watch" remains a
+    both ways. The list chooser's Watchlist row offers the same. Your
+    rating isn't here: it's the stars in the ratings band (maintainer
+    decision, 2026-12-06; see Ratings). "Where to watch" remains a
     deliberate placeholder. Episode/season-specific watchlist
     placeholders stay inert: this slice stores movies and shows only.
 - **Plays menu** (`PlaysButton`, on the shared `MenuPopover` shell; see
@@ -645,8 +666,8 @@ with a soft shadow.
   focusable with `aria-disabled="true"`, a name for what they will do,
   and a tooltip plus accessible description saying "Coming in a later
   update". No made-up data (counts, options) in or next to them. Used by
-  the history toolbar, the action columns' rating and where-to-watch
-  buttons, the episode and season
+  the history toolbar, the action columns' where-to-watch button, the
+  Ratings page's Seasons filter, the episode and season
   cards' watchlist button, the list chooser's "New list", the watchlist's
   future filter and search controls, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
   lists, and the title page's section filters
@@ -706,8 +727,8 @@ with a soft shadow.
     same link), and the cards' `strip` bar joined under it (see Poster
     cards: no padding, the check flush in the bottom-left corner): the
     watched check, the watchlist placeholder, and on the right TMDB's
-    score as the heart and percentage (`tmdbPercent`), when there is
-    one. No chevron (after Trakt's cards). Controls are the bar's full
+    score as the star and percentage (`tmdbPercent`; the star alone
+    without one), which opens your rating of the episode (see Ratings). No chevron (after Trakt's cards). Controls are the bar's full
     height and square, 40 px on phones and 32 px from `sm`.
   - *Watched check* (without the watched episodes loaded, there's none),
     two states: unwatched, a check in `on-screen-muted` on the bar that
@@ -754,7 +775,7 @@ episode cards (Rows) and the Recent episodes placeholders share its bar.
 │  poster  │
 │          │
 ├──────────┤
-│✓ ≡   ♥67%│  bar on `strip`: the check flush in the corner, rating right
+│✓ ≡   ★67%│  bar on `strip`: the check flush in the corner, rating right
 └──────────┘
 S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
 3 Nov 2026, 02:18  12 px `muted`, tabular, one line
@@ -818,10 +839,19 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     "Not on any list". History episode cards target their parent show,
     named explicitly. Season/episode-specific placeholders stay greyed
     out until those targets are supported.
-  - Rating (`StripRating`): a filled heart in `on-screen-accent` and
-    TMDB's vote average as a percentage (`tmdbPercent`, 12 px 600
-    `on-screen`), 8 px from the right edge, labelled "TMDB rating 67%"
-    for screen readers. Display only; hidden with no votes.
+  - Rating (`StripRating`): a star and TMDB's vote average as a
+    percentage (`tmdbPercent`, 12 px 600 `on-screen`), 8 px from the
+    right edge, as one button that opens your rating of the card's title
+    (the rating dialog, see Ratings). The star is an outline in
+    `on-screen-muted` until you've rated the title, then filled
+    `on-screen-rated`; the number stays TMDB's. With no TMDB votes it's
+    the star alone. Its name says both ("TMDB rating 67%. Your rating: 8
+    out of 10. Change your rating of The Matrix", or "TMDB rating 67%.
+    Rate The Matrix"); its tooltip is "Your rating: 8" or "Rate it"
+    ("Your rating" while it loads, claiming nothing). Each card reads
+    its rating once, shared per title across the page; the Ratings page
+    fills them from its list instead. History episode cards rate the
+    episode itself (their watchlist buttons stay the show's).
 - **A menu in the bar** (the check's when-choice, a disclosure that isn't
   in the top layer) lifts its card over its neighbours while open
   (`relative isolate`, `z-20` while a descendant is expanded, still under the sticky header), so the next card can't cover
@@ -1010,6 +1040,92 @@ features in the screenshots (check-in, library, favourites) are not added.
 The phone-only overflow button on the poster opens the same dialog as a
 tap/keyboard alternative; there is only one visible overflow button per
 phone card.
+
+## Ratings
+
+Personal ratings are whole numbers from 1 to 10, shown as a line of ten
+stars (maintainer decision, 2026-12-06: no halves). Your stars are gold
+(`rated`, `on-screen-rated`), kept apart from TMDB's orange score. Each
+score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
+2 Terrible, 3 Bad, 4 Poor, 5 Meh, 6 Fair, 7 Good, 8 Great, 9 Superb,
+10 Masterpiece.
+
+- **The star line** (`StarRating`): one `role="slider"` (1–10) with ten
+  stars in equal cells, so the stars are a single tab stop rather than
+  ten. Pointing at a star previews that score; a click or tap saves it
+  (a touch drag follows the finger and saves on release; vertical
+  scrolling still works). From the keyboard, the arrows (and Page Up /
+  Down by three, Home, End, 1–9 and 0 for 10) preview, Enter or Space
+  saves, Delete or Backspace asks to remove, and Esc drops an unsaved
+  pick before it closes anything. The value text says what's shown
+  ("8 out of 10, Great", "…, not saved yet", "Not rated"), with the
+  keys in its description. Filled stars are the score shown; previewing
+  a lower score keeps the saved stars past it as a faint fill, and the
+  pointed star grows 15%. While a pick isn't saved, the number beside
+  it is plain `ink` / `on-screen`; once saved, it's gold. Empty stars are
+  outlines in `on-screen-muted` (screen) or `line-strong` (page). While
+  the rating loads or fails, the line is faded and out of the tab order.
+  Band stars are 20 px (22 from `sm`); menu stars are 24 px in 26 px
+  cells; the slider is 40 / 44 px tall. `starKey` and `starAt` in
+  `#lib/star-rating.js` hold the key and pointer rules.
+- **The rating dialog** (`RatingDialog`, from a card bar's star): a
+  native modal next to the star (304 px, `surface`, `rounded-lg`, the
+  menus' shadow), under the star or above it when there's no room. It
+  follows the star on scroll and closes once the star has left the view.
+  The page behind is dimmed and lightly blurred (`screen` at 20%,
+  1.5 px) and inert. It says "Your rating" over the title (two lines at
+  most), then the stars, the score in words (24 px), and, once rated,
+  "Rated 1 Dec 2026" and a "Remove rating" row with an inline confirm.
+  Focus starts on the stars, so the arrows and Enter work at once.
+  Saving (or picking the same score) closes it and focus returns to the
+  star; Esc, ×, or a click outside close it too. Errors stay inside.
+- **Ratings page** (`/ratings`), following the watchlist's structure:
+  - *Toolbar* (`RatingsToolbar`): its state is in the URL (`?q=&kind=
+    &value=&sort=&order=&group=merged`; defaults are left out and the
+    history entry is replaced; `parseRatingsView` and `ratingsViewQuery`
+    in `#lib/ratings-view.js`). It has:
+    - The title filter: a 40 px field with a magnifier, 256 px from
+      `sm`, full width on phones. It applies 300 ms after typing stops,
+      takes at most 100 characters, and also matches an episode's show.
+    - The type toggles Movies, Shows, Seasons, Episodes: joined filter
+      buttons, any number pressed, none meaning all. Seasons is a
+      deliberate inert placeholder ("Seasons can't be rated").
+    - On the right, the watchlist's joined sort and direction (Date
+      rated, Rating, Title, Release date; the direction named by
+      meaning: Newest first, Highest first, A to Z), then By month /
+      Merged. Grouping needs Date rated: with another sort, both are off
+      (`aria-disabled`), with "Sort by date rated to group by month" as
+      tooltip and description, and the list shows merged.
+    - A second row: "Your rating" and the score chips 10 … 1 (a star
+      and the number; any number pressed, the star gold when pressed),
+      with "Any rating" to clear them. Pressed toggles use the
+      pressed-filter look. There's no Unrated chip: the list only holds
+      rated titles.
+  - *Heading row*: "Ratings" and, on the right, the matching total ("31
+    ratings", a live status). It says "Updating…" while a new view
+    loads, with the old cards dimmed to 60% meanwhile.
+  - *Months*: by date rated, each month is a sticky heading like
+    history's days ("December 2026", 20 px 600, with its count on the
+    right), in the browser's time zone (`byMonth`).
+  - *Cards*: the poster card grid with the same bar as elsewhere (the
+    list and bookmark buttons, an episode's being its show's; the star
+    with TMDB's percentage). Your score doesn't replace the bar. Under
+    the title come:
+    - the kind ("Movie", "Show") or the episode's show and code
+      ("Breaking Bad · S01E02");
+    - your score ("★ **8** Great": a gold star, the number 14 px bold,
+      the word 12 px `muted`);
+    - the day you rated it, and TMDB's score for comparison (the TMDB
+      mark and "8.3"; left out without TMDB votes).
+
+    An episode TMDB no longer lists links to its show and says "Episode
+    unavailable · Opens show"; its star still rates it. A change made
+    from the bar shows in the caption at once, and the list reloads
+    behind it.
+  - *More*: "Load more" (quiet) adds the next 50 and focuses the first
+    new card.
+  - *Empty*: "You haven't rated anything yet…" or, with filters, "No
+    ratings match these filters." with "Clear filters".
 
 ## Search overlay (`SearchOverlay`, `SearchView`)
 

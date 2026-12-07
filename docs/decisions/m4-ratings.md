@@ -28,13 +28,44 @@ draft PR #34. See the [rewrite plan](../rewrite-plan.md) for milestone status.
   `release_date` (release, first air, or air date; empty when unknown).
   Filters and sorting are SQL parameters in a one-row subquery, because sqlc
   binds neither ORDER BY parameters nor list parameters safely on SQLite.
-- Personal scores live in the detail page's action column and on the Ratings
-  page. The public TMDB score remains in the title's ratings band. Household
+- Personal scores live in the title's ratings band, after TMDB's score, and
+  on the Ratings page; card bars open them from their star. Household
   ratings summaries and dashboard statistics are separate work.
 - Links from the ratings list carry the rated episode's TMDB ID alongside
   its display numbers. If catalog metadata no longer supplies an episode
-  page, the card links to its show and offers the same picker beside the
-  original rating.
+  page, the card links to its show and its star still rates the episode.
+
+## UI round (maintainer brief, 2026-12-06)
+
+DESIGN.md's Ratings section has the details.
+
+- A reusable 10-star control (`StarRating`), whole numbers only, replaces
+  the 1–10 button grid. It's one slider: hover or arrow keys preview the
+  score and its word, a click or Enter saves, Delete asks to remove.
+- The score words (1 Awful to 10 Masterpiece) are in
+  `#lib/rating-scale.js`.
+- Detail pages (movie, show, episode) show your stars in the ratings band
+  next to TMDB's score, marked "YOU"; "Rate it" left the action column.
+  Removal is confirmed, since it drops the rated time and any import
+  payload. The All episodes page has no band, so no show rating there.
+- The card bar's TMDB heart is now a star: an outline until you rate the
+  title, gold after; the percentage stays TMDB's. It opens a small modal
+  dialog with a light backdrop blur (a native `<dialog>`, so the page
+  behind is inert). Each card reads its rating once, as cards read
+  watchlist membership; the Ratings page seeds the shared state from its
+  list instead, skipping titles changed after the request started.
+- Your rating has its own gold tokens (`rated`, `on-screen-rated`), apart
+  from TMDB's orange.
+- Ratings page cards keep the normal bar and show your score and word, the
+  date rated, and TMDB's score (left out when it's 0) under the title.
+  Episode cards' watchlist buttons are the show's, as on history.
+- The Ratings page toolbar filters by title, kind, and score, sorts by date
+  rated, rating, title, or release date, and groups by month (the default)
+  or merged, the grouping only with Date rated. It's all in the URL.
+  Seasons is a disabled placeholder (the API has no season ratings).
+  "Load more" replaced the previous and next page links.
+- Not done: IMDb or other sources in the band (later work), score badges on
+  posters (left out on purpose), a Rate item in the card actions dialog.
 
 ## Verification
 
