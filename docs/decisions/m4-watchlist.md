@@ -167,3 +167,25 @@ maintainer's chosen workflow.
 
 Verification ran on `m4-watchlist`. The pre-existing lockfile edit
 and local agent configuration were preserved.
+
+## Verification — UI round 2026-12-06
+
+Review fixes for the watchlist page (view change during a page fetch or
+a save, drag teardown, keyboard reorder announcements, tooltip scroll
+listeners). The page's list logic moved to
+`web/src/lib/watchlist-reorder.svelte.ts` so the races are unit-tested
+in node (the web tests have no DOM); the page load waits for moves in
+your order in flight (`web/src/lib/watchlist-moves.ts`).
+
+- `make check` (2026-12-07, on `m4-watchlist`): passed, with 452 web
+  tests in 46 files, no skipped tests, production builds, and native
+  binary smoke. Docker smoke not run: no Docker files changed.
+- Mutation check: removing the list-identity guard in `fetchPage` fails
+  three tests (Reorder after a sort change and after a direction flip,
+  Load more after a flip); removing the recheck before Reorder turns on,
+  the failed-save guard, or the handle-key index fix each fails its test.
+- **Not verified:** no screen reader run (the handle's label, pressed
+  state, and repeated announcements are checked only in code and unit
+  tests); no physical touch or pen drag; no browser run of a drag across
+  a page teardown, window blur, or tab switch (covered by `grid-drag`
+  unit tests against a fake window and document only).
