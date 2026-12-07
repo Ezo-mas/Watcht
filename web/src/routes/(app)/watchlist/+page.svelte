@@ -41,9 +41,15 @@
 		const requestedAt = data.watchlistRequestedAt;
 		// Accept only when load data changes. Membership changes are handled by
 		// local callbacks so removing a first-page title cannot discard later pages.
-		return untrack(() =>
-			reconcileWatchlistPage(snapshot, (item) => watchlist.removedSince(item, requestedAt))
-		);
+		// The list fills the shared state here, before the cards render: from an
+		// effect, the cards' own membership reads would each have been sent first.
+		return untrack(() => {
+			const page = reconcileWatchlistPage(snapshot, (item) =>
+				watchlist.removedSince(item, requestedAt)
+			);
+			watchlist.seed(page.items, requestedAt);
+			return page;
+		});
 	});
 	let items = $derived(accepted.items);
 	let offset = $derived(accepted.next_offset);
@@ -77,12 +83,6 @@
 		},
 		seed: (fresh, requestedAt) => watchlist.seed(fresh, requestedAt),
 		focusHandle
-	});
-
-	$effect(() => {
-		const loaded = data.watchlist.items;
-		const requestedAt = data.watchlistRequestedAt;
-		untrack(() => watchlist.seed(loaded, requestedAt));
 	});
 
 	/** The pointer drag in progress: ends it without saving. */
