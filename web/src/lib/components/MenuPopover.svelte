@@ -38,6 +38,8 @@
 		onreturnfocus?: () => void;
 		/** A failure to show at the foot; the menu stays open. */
 		error?: string;
+		/** The side it opens on when both fit: under the anchor (menus), or above it (the ratings band's picker). */
+		prefer?: 'below' | 'above';
 		class?: ClassValue;
 		children: Snippet;
 	}
@@ -51,6 +53,7 @@
 		onchange,
 		onreturnfocus,
 		error = '',
+		prefer = 'below',
 		class: className,
 		children
 	}: Props = $props();
@@ -85,7 +88,7 @@
 			return;
 		}
 		const at = placeNear(box, { width: menu.offsetWidth, height: menu.offsetHeight }, viewport(), {
-			prefer: fresh ? 'below' : side,
+			prefer: fresh ? prefer : side,
 			flip: fresh,
 			insetTop: inset
 		});

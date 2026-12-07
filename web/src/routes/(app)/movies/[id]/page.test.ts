@@ -156,7 +156,8 @@ describe('movie page', () => {
 	it('shows the play count and the latest play once watched, and no list of watches', () => {
 		const body = html();
 		const latest = formatWatch(watches[0]);
-		const plays = buttons(body).find((b) => b.tag.includes('aria-haspopup="dialog"'));
+		// The plays button (the ratings band's picker trigger comes first on the page).
+		const plays = buttons(body).find((b) => /popovertarget="[^"]+-plays"/.test(b.tag));
 		expect(plays?.text).toBe(`2 plays ${latest}`);
 		expect(plays?.tag).toContain(
 			`aria-label="2 plays, latest ${latest}. Your plays of The Matrix"`
@@ -167,7 +168,7 @@ describe('movie page', () => {
 		expect(body).not.toMatch(/Watched 2\s+times/);
 		// The plays are only in the menu (a popover, hidden until opened),
 		// not listed in the column under the button.
-		const menuStart = body.indexOf('popover="auto"');
+		const menuStart = body.search(/id="[^"]+-plays" popover="auto"/);
 		expect(menuStart).toBeGreaterThan(body.indexOf('id="movie-plays"'));
 		for (const w of watches) {
 			const row = body.indexOf(`Remove the play from ${formatWatch(w)}`);
@@ -185,7 +186,7 @@ describe('movie page', () => {
 		const body = html(matrix, many);
 		// No header row (the button already shows the count): the dialog is
 		// named instead, and the list comes first.
-		const dialogStart = body.indexOf('popover="auto"');
+		const dialogStart = body.search(/id="[^"]+-plays" popover="auto"/);
 		const dialogTag = body.slice(
 			body.lastIndexOf('<div', dialogStart),
 			body.indexOf('>', dialogStart) + 1
