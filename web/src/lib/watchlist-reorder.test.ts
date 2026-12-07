@@ -255,3 +255,30 @@ describe('watchlist page list', () => {
 		expect(keyTarget('a', 3, 5)).toBeNull();
 	});
 });
+
+describe('finishing Reorder (the green check)', () => {
+	beforeEach(() => vi.resetAllMocks());
+	afterEach(() => toast.clear());
+
+	it('drops a title picked up with the keyboard, saving its move, then turns Reorder off', async () => {
+		vi.mocked(moveWatchlistItem).mockResolvedValue(undefined);
+		const { host, order } = setup(rank, titles(1, 2, 3), null);
+		order.reordering = true;
+		await order.handleKey(key('ArrowRight'), title(1));
+		expect(order.grabbed?.id).toBe(1);
+		await order.finishReorder();
+		expect(moveWatchlistItem).toHaveBeenCalledTimes(1);
+		expect(ids(host.items)).toEqual([2, 1, 3]);
+		expect(order.grabbed).toBeNull();
+		expect(order.reordering).toBe(false);
+		expect(order.announcement).toContain('Reorder done.');
+	});
+
+	it('does nothing when Reorder is already off', async () => {
+		const { order } = setup(rank, titles(1, 2), null);
+		await order.finishReorder();
+		expect(order.reordering).toBe(false);
+		expect(order.announcement).not.toContain('Reorder done.');
+		expect(moveWatchlistItem).not.toHaveBeenCalled();
+	});
+});

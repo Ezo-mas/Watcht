@@ -4,7 +4,7 @@ import type { WatchlistItem } from '../api/types';
 import ListChooser from './ListChooser.svelte';
 import StripWatchlist from './StripWatchlist.svelte';
 import WatchlistButton from './WatchlistButton.svelte';
-import WatchlistMore from './WatchlistMore.svelte';
+import WatchlistNote from './WatchlistNote.svelte';
 import WhenMenu from './WhenMenu.svelte';
 
 const fake = vi.hoisted(() => ({
@@ -130,18 +130,57 @@ describe('list button info', () => {
 	});
 });
 
-describe('watchlist card menu', () => {
-	it('offers to add a note when there is none', () => {
-		const html = render(WatchlistMore, { props: { item: saved } }).body;
-		expect(html).toContain('aria-label="More actions for The Matrix"');
-		expect(html).toMatch(/>\s*Add note\s*</);
-		expect(html).toContain('Remove from watchlist');
+describe('watchlist card note button', () => {
+	/** The note button along the poster's bottom. */
+	const noteButtonTag = (html: string) =>
+		html.match(/<button[^>]*data-note-button[^>]*>/)?.[0] ?? '';
+
+	it('offers "Add note" when there is none, shown on hover, focus, or touch', () => {
+		const html = render(WatchlistNote, { props: { item: saved } }).body;
+		const tag = noteButtonTag(html);
+		expect(tag).toContain('data-note-button="add"');
+		expect(tag).toContain('aria-label="Add note to The Matrix"');
+		expect(tag).toContain('aria-haspopup="dialog"');
+		expect(tag).toContain('group-hover/card:opacity-100');
+		expect(tag).toContain('[@media(hover:none)]:opacity-100');
+		expect(tag).not.toMatch(/\sdisabled(=""|\s|>)/);
+		expect(html).toMatch(/>Add note<\/span>/);
+		expect(html).not.toContain('data-note-reveal');
 	});
 
-	it('offers to edit an existing note, without a position field', () => {
-		const html = render(WatchlistMore, { props: { item: { ...saved, notes: 'IMAX' } } }).body;
-		expect(html).toMatch(/>\s*Edit note\s*</);
+	it('offers "Read note" with the note as its description, ready to slide up', () => {
+		const html = render(WatchlistNote, {
+			props: { item: { ...saved, notes: 'IMAX, with Sam' } }
+		}).body;
+		const tag = noteButtonTag(html);
+		expect(tag).toContain('data-note-button="read"');
+		expect(tag).toContain('aria-label="Read note on The Matrix"');
+		const described = tag.match(/aria-describedby="([^"]+)"/)?.[1];
+		expect(html).toMatch(new RegExp(`id="${described}" hidden(="")?>IMAX, with Sam<`));
+		// Always shown (state you should see), not only on hover.
+		expect(tag).not.toContain('opacity-0');
+		expect(html).toMatch(/>Read note<\/span>/);
+		// The note waits below the poster's edge until the button is hovered, focused, or tapped.
+		expect(html).toMatch(/data-note-reveal[^>]*class="[^"]*translate-y-full/);
+		expect(html).toContain('IMAX, with Sam');
+	});
+
+	it('is off while the watchlist is being reordered, so it stays out of a drag', () => {
+		const read = noteButtonTag(
+			render(WatchlistNote, { props: { item: { ...saved, notes: 'IMAX' }, reordering: true } }).body
+		);
+		expect(read).toMatch(/\sdisabled(=""|\s|>)/);
+		const add = noteButtonTag(
+			render(WatchlistNote, { props: { item: saved, reordering: true } }).body
+		);
+		expect(add).toMatch(/\sdisabled(=""|\s|>)/);
+		expect(add).toContain('invisible');
+	});
+
+	it('edits the note in its own popover, without a position field', () => {
+		const html = render(WatchlistNote, { props: { item: { ...saved, notes: 'IMAX' } } }).body;
 		expect(html).toContain('<textarea');
+		expect(html).toContain('Save note');
 		expect(html).not.toContain('Position');
 		expect(html).not.toContain('inputmode="numeric"');
 	});

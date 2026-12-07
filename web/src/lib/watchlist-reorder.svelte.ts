@@ -158,6 +158,18 @@ export class WatchlistOrder {
 		}
 	}
 
+	/**
+	 * Done reordering (the green check): a title picked up with the keyboard
+	 * is dropped where it is (saving that move), then Reorder turns off.
+	 * Every earlier move was saved as it was dropped.
+	 */
+	async finishReorder() {
+		if (!this.reordering) return;
+		await this.finishGrab(true);
+		this.reordering = false;
+		this.announce('Reorder done.');
+	}
+
 	async toggleReorder() {
 		if (!this.canReorder || this.preparing) return;
 		if (this.reordering) {

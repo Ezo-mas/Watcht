@@ -38,4 +38,27 @@ describe('the Watchlist page', () => {
 		expect(state.entry('movie', 603)).toMatchObject({ ready: true, item: { id: 7 } });
 		expect(body).toContain('id="listed-7"');
 	});
+
+	it('puts the note on the poster (Read note), not clamped under the caption, and has no ⋯', () => {
+		const state = createWatchlistState();
+		state.setOwner(1);
+		shared.state = state;
+		const data = {
+			watchlist: { items: [{ ...item, notes: 'IMAX, with Sam' }], next_offset: null },
+			watchlistRequestedAt: 0,
+			view: { sort: 'rank', order: 'asc' }
+		};
+		const body = render(Page, { props: { data } as never }).body;
+		expect(body).toContain('data-note-button="read"');
+		expect(body).toContain('aria-label="Read note on The Matrix"');
+		expect(body).not.toContain('line-clamp-2');
+		expect(body).not.toContain('Your note: ');
+		expect(body).not.toContain('aria-label="More actions for The Matrix"');
+		expect(body).not.toContain('aria-label="Card actions for The Matrix"');
+		// The date stays in the caption.
+		expect(body).toContain('31 Mar 1999');
+		// The rating badge is in the corner; Reorder is off, so no finish button yet.
+		expect(body).toContain('aria-label="TMDB score 8.2. Your rating of The Matrix"');
+		expect(body).not.toContain('data-reorder-done');
+	});
 });

@@ -9,18 +9,10 @@
 	import Button from '#lib/components/Button.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import PosterCard from '#lib/components/PosterCard.svelte';
-	import StripRating from '#lib/components/StripRating.svelte';
-	import StripWatchlist from '#lib/components/StripWatchlist.svelte';
-	import Tooltip from '#lib/components/Tooltip.svelte';
-	import WatchlistButton from '#lib/components/WatchlistButton.svelte';
-	import WatchlistMark from '#lib/components/WatchlistMark.svelte';
-	import WatchlistMore from '#lib/components/WatchlistMore.svelte';
+	import TitleCard from '#lib/components/TitleCard.svelte';
 	import WatchlistNote from '#lib/components/WatchlistNote.svelte';
-	import ListChooser from '#lib/components/ListChooser.svelte';
 	import { formatDay } from '#lib/format.js';
 	import { startDrag } from '#lib/grid-drag.js';
-	import { tmdbPercent } from '#lib/media.js';
 	import { searchOverlay } from '#lib/search-overlay.svelte.js';
 	import { WatchlistOrder } from '#lib/watchlist-reorder.svelte.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
@@ -32,6 +24,7 @@
 		watchlistViewQuery
 	} from '#lib/watchlist-view.js';
 	import type { PageProps } from './$types';
+	import ReorderControls from './ReorderControls.svelte';
 	import WatchlistToolbar from './WatchlistToolbar.svelte';
 
 	let { data }: PageProps = $props();
@@ -143,7 +136,7 @@
 	/** The card being dragged with the pointer: the placeholder look. */
 	let dragging = $state<number | null>(null);
 	let grid = $state<HTMLUListElement>();
-	let reorderButton = $state<HTMLButtonElement>();
+	let reorderControls = $state<ReorderControls>();
 	// Focus is being moved back to a handle after its card moved in the DOM.
 	let holdFocus = false;
 
@@ -180,6 +173,13 @@
 		holdFocus = false;
 	}
 
+	// The green check ends Reorder; focus goes to the Reorder button, which stays.
+	async function finishReorder() {
+		await order.finishReorder();
+		await tick();
+		reorderControls?.focus();
+	}
+
 	function handleBlur(item: WatchlistItem) {
 		if (!holdFocus && order.grabbed?.id === item.id) void order.finishGrab(true);
 	}
@@ -193,55 +193,13 @@
 		<h1 bind:this={heading} tabindex="-1" class="text-2xl font-bold text-ink">Watchlist</h1>
 	</div>
 	<div class="flex items-center gap-2">
-		<button
-			bind:this={reorderButton}
-			type="button"
-			aria-pressed={order.reordering}
-			aria-disabled={!order.canReorder || order.preparing || undefined}
-			aria-busy={order.preparing || undefined}
-			aria-describedby={order.canReorder ? undefined : `${uid}-reorder-off`}
-			onclick={() => order.toggleReorder()}
-			class={[
-				'inline-flex h-8 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors',
-				!order.canReorder
-					? 'cursor-not-allowed border-line text-muted opacity-60'
-					: order.reordering
-						? 'border-accent bg-accent/15 text-ink'
-						: 'border-line text-ink hover:border-line-strong hover:bg-canvas',
-				order.preparing && 'cursor-wait'
-			]}
-		>
-			{#if order.preparing}
-				<span
-					aria-hidden="true"
-					class="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
-				></span>
-			{:else}
-				<!-- Four arrows out from the middle: move. -->
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 16 16"
-					class="size-4"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					><path
-						d="M8 1.75v12.5M1.75 8h12.5M6.25 3.5 8 1.75 9.75 3.5M6.25 12.5 8 14.25l1.75-1.75M3.5 6.25 1.75 8l1.75 1.75M12.5 6.25 14.25 8l-1.75 1.75"
-					/></svg
-				>
-			{/if}
-			Reorder
-		</button>
-		<span id="{uid}-reorder-off" hidden>Sort by your order to reorder.</span>
-		<Tooltip
-			anchor={reorderButton}
-			text={!order.canReorder
-				? 'Sort by Your order to reorder'
-				: order.reordering
-					? 'Stop reordering'
-					: 'Drag titles into your order'}
+		<ReorderControls
+			bind:this={reorderControls}
+			reordering={order.reordering}
+			canReorder={order.canReorder}
+			preparing={order.preparing}
+			ontoggle={() => void order.toggleReorder()}
+			onfinish={() => void finishReorder()}
 		/>
 		<Button variant="quiet" onclick={() => (searchOverlay.open = true)}>
 			Search
@@ -281,7 +239,6 @@
 		class="relative mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-4 sm:gap-y-6"
 	>
 		{#each items as item (item.id)}
-			{@const rating = tmdbPercent(item.vote_average)}
 			{@const released = item.release_date ? formatDay(item.release_date) : ''}
 			<li
 				data-drag-id={item.id}
@@ -294,13 +251,25 @@
 					order.grabbed?.id === item.id && 'outline-2 outline-offset-4 outline-accent'
 				]}
 			>
-				<PosterCard
+				<TitleCard
 					href={item.kind === 'movie'
 						? resolve('/(app)/movies/[id]', { id: String(item.tmdb_id) })
 						: resolve('/(app)/shows/[id]', { id: String(item.tmdb_id) })}
 					poster={item.poster_url}
 					label={item.title}
 					linkId="listed-{item.id}"
+					title={{
+						kind: item.kind,
+						tmdbId: item.tmdb_id,
+						name: item.title,
+						release: item.release_date,
+						community: item.vote_average
+					}}
+					listed={{ kind: item.kind, tmdbId: item.tmdb_id, title: item.title }}
+					checkId="mark-listed-{item.id}"
+					onwatched={() => void removed(item)}
+					onunlisted={() => void removed(item)}
+					quick={!order.reordering}
 				>
 					<span
 						title={item.title}
@@ -314,58 +283,13 @@
 							</span>{released}</span
 						>
 					{/if}
-					{#snippet bar()}
-						<WatchlistMark {item} onwatched={() => void removed(item)} />
-						<StripWatchlist
-							target={{ kind: item.kind, tmdbId: item.tmdb_id, title: item.title }}
-							onremoved={() => void removed(item)}
-						/>
-						<span class="flex max-sm:hidden"
-							><WatchlistMore
-								{item}
-								onsaved={noteSaved}
-								onremoved={() => void removed(item)}
-							/></span
-						>
-						<StripRating
-							{rating}
-							target={{ kind: item.kind, tmdbId: item.tmdb_id, title: item.title }}
-						/>
+					{#snippet overlay()}
+						<WatchlistNote {item} reordering={order.reordering} onsaved={noteSaved} />
 					{/snippet}
-					{#snippet actions(close)}
-						<Button
-							variant="quiet"
-							class="h-10"
-							onclick={() => {
-								close();
-								document.getElementById(`mark-listed-${item.id}`)?.click();
-							}}>Mark as watched</Button
-						>
-						<WatchlistButton
-							kind={item.kind}
-							tmdbId={item.tmdb_id}
-							title={item.title}
-							onremoved={() => void removed(item)}
-						/>
-						<ListChooser
-							kind={item.kind}
-							tmdbId={item.tmdb_id}
-							title={item.title}
-							onremoved={() => void removed(item)}
-						/>
-						<WatchlistNote {item} button onsaved={noteSaved} />
-					{/snippet}
-				</PosterCard>
-				{#if item.notes}<p
-						data-drag-hide
-						title={item.notes}
-						class="mt-1.5 line-clamp-2 px-1 text-center text-xs leading-relaxed text-muted"
-					>
-						<span class="sr-only">Your note: </span>{item.notes}
-					</p>{/if}
+				</TitleCard>
 				{#if order.reordering}
 					{@const held = order.grabbed?.id === item.id}
-					<!-- The drag handle, over the poster's top-left corner (the ⋯ is top-right on phones). -->
+					<!-- The drag handle, over the poster's top-left corner (the rating badge is top-right). -->
 					<button
 						id="handle-{item.id}"
 						type="button"
