@@ -177,10 +177,16 @@ the ratings band's entry (`TitlePage`'s `rate` prop) or inside
 `RatingDialog`, the modal the card bar's star opens. The app layout
 provides the state from `#lib/ratings.svelte.js`, keyed by item kind and
 TMDB ID and reset when the signed-in user changes. A successful mutation
-invalidates `app:ratings` so the personal list reloads; the Ratings page
+invalidates `app:ratings` so the personal list reloads, except on the
+Ratings page: it provides a handler (`provideRatingsList` in
+`#lib/ratings-list.svelte.js`) and its `RatingsList` patches or removes
+the card in place, keeping loaded pages, scroll, and focus. The page
 reads `ratingsRevision()` before fetching and `seed`s the state from its
-list, skipping titles changed since. The page's URL state (filters,
-sort, grouping) is parsed and written by `#lib/ratings-view.js`.
+list inside an untracked `$derived.by`, before the cards render (from an
+`$effect`, each card's star would already have asked); titles changed
+since keep their answer. The watchlist page seeds `WatchlistState` the
+same way. The page's URL state (filters, sort, grouping) is parsed and
+written by `#lib/ratings-view.js`.
 Card bars hide the bookmark once the title is saved; the title pages'
 button and the Watchlist row inside `ListChooser` pass `allowRemove` and
 offer confirmed removal; the card actions dialog's bookmark stays inert

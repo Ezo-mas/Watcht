@@ -67,6 +67,27 @@ DESIGN.md's Ratings section has the details.
 - Not done: IMDb or other sources in the band (later work), score badges on
   posters (left out on purpose), a Rate item in the card actions dialog.
 
+## Review fixes (2026-12-07)
+
+- The Ratings page no longer reloads for a change made on it. A new score
+  patches its card in place; a removed rating takes its card out (faded,
+  the rest slide up, focus to the next card or the heading), and the
+  next page's offset and the total drop by one. A re-rated card stays
+  in place, in its loaded month (`listed_at`), and in a filtered view
+  even if it no longer matches, until the next view change or reload.
+  Other pages still invalidate `app:ratings`.
+- The Ratings and Watchlist pages seed the shared state while rendering
+  (an untracked `$derived.by`), before the cards' load effects run. A
+  rating list requested after a read was sent settles that read and
+  drops its answer.
+- A removed rating shows "Rating removed" on its card, instead of the
+  list's old score, until the card goes.
+- The star slider always has an `aria-valuenow` (1 when unrated, with
+  "Not rated" as its text). A mouse click saves only after the pointer
+  moved over the stars, and a release above or below them picks nothing.
+- The title filter's timer and the toolbar build on the view last asked
+  for, so a quick second change keeps the first.
+
 ## Verification
 
 - `make check` passed on Windows with all 396 web tests and the built
@@ -78,3 +99,14 @@ DESIGN.md's Ratings section has the details.
   changing, and removing scores, including a rating for a hidden episode.
   The Ratings page and picker were checked in light and dark at
   1440 × 900, 1280 × 720, and 390 × 844.
+- Review fixes (2026-12-07): `make check` passed on Fedora (Node 24):
+  Go lint with 0 issues, all Go packages with no skipped tests,
+  svelte-check with 0 errors, all 531 web tests in 55 files, and the
+  built binary's smoke test. Mutation checks: undoing the in-place
+  patch's month, the removal's offset and version changes, the stale
+  Load more check, the Ratings page's handler, render-time seeding on
+  either page, and the in-flight read settling each failed a test.
+  Not verified: the web tests run without a DOM, so effect ordering in
+  a browser, focus after removal, and the removal animation weren't
+  tested. The pointer rules weren't tried with a screen reader or a
+  real touch screen, and no browser walkthrough was done this round.

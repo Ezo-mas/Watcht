@@ -1054,20 +1054,23 @@ score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
   stars in equal cells, so the stars are a single tab stop rather than
   ten. Pointing at a star previews that score; a click or tap saves it
   (a touch drag follows the finger and saves on release; vertical
-  scrolling still works). From the keyboard, the arrows (and Page Up /
+  scrolling still works). A mouse click saves only after the pointer has
+  moved over the stars (a screen reader's synthesized click only
+  previews), and a press released above or below the stars picks
+  nothing. From the keyboard, the arrows (and Page Up /
   Down by three, Home, End, 1–9 and 0 for 10) preview, Enter or Space
   saves, Delete or Backspace asks to remove, and Esc drops an unsaved
   pick before it closes anything. The value text says what's shown
-  ("8 out of 10, Great", "…, not saved yet", "Not rated"), with the
-  keys in its description. Filled stars are the score shown; previewing
+  ("8 out of 10, Great", "…, not saved yet", "Not rated"; unrated, the
+  value is 1, the minimum), with the keys in its description. Filled stars are the score shown; previewing
   a lower score keeps the saved stars past it as a faint fill, and the
   pointed star grows 15%. While a pick isn't saved, the number beside
   it is plain `ink` / `on-screen`; once saved, it's gold. Empty stars are
   outlines in `on-screen-muted` (screen) or `line-strong` (page). While
   the rating loads or fails, the line is faded and out of the tab order.
   Band stars are 20 px (22 from `sm`); menu stars are 24 px in 26 px
-  cells; the slider is 40 / 44 px tall. `starKey` and `starAt` in
-  `#lib/star-rating.js` hold the key and pointer rules.
+  cells; the slider is 40 / 44 px tall. `starKey`, `starAt`, and
+  `starPress` in `#lib/star-rating.js` hold the key and pointer rules.
 - **The rating dialog** (`RatingDialog`, from a card bar's star): a
   native modal next to the star (304 px, `surface`, `rounded-lg`, the
   menus' shadow), under the star or above it when there's no room. It
@@ -1120,8 +1123,11 @@ score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
 
     An episode TMDB no longer lists links to its show and says "Episode
     unavailable · Opens show"; its star still rates it. A change made
-    from the bar shows in the caption at once, and the list reloads
-    behind it.
+    from the bar updates the card in place, without reloading the list:
+    a new score stays where it is (in its month, and in a filtered view
+    even if it no longer matches) until the view changes; a removed
+    rating's card fades out, the cards after it move up, and focus goes
+    to the next card.
   - *More*: "Load more" (quiet) adds the next 50 and focuses the first
     new card.
   - *Empty*: "You haven't rated anything yet…" or, with filters, "No

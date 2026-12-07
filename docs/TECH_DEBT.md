@@ -32,3 +32,11 @@ Entry format:
 - **Impact:** "Mark show watched" stays refused for that show, with a message to reload. Marking season by season still works.
 - **Evidence:** Found by the re-review of M4 slice 2, by reading `ShowEpisodesPending` against the sync job's retry rules.
 - **Logged:** 2026-11-03
+
+### Card grids send one rating and one watchlist read per card
+- **Where:** `web/src/lib/components/StripRating.svelte`, `StripWatchlist.svelte` / `WatchlistButton.svelte` / `ListChooser.svelte` (load effects), used by `PosterCard` grids and `EpisodeRow`
+- **Problem:** Each card reads your rating (`GET …/{id}/rating`) and, for movies and shows, its watchlist membership on its own. Only the Ratings page (ratings) and the Watchlist page (membership) seed the shared state from their list; every other grid fans out. That is about 50 rating reads (plus up to 50 membership reads) per page of history or watchlist, and 50 membership reads per page of Ratings; one rating read per episode on a season page; and 100 per chunk on All episodes, up to about 15,000 for a long-running daily show scrolled to the end.
+- **Impact:** Slow grids and needless server and SQLite load. Browsers allow 6 HTTP/1.1 connections per host, so behind a reverse proxy without HTTP/2 the reads queue, and a save or mark made meanwhile waits behind them.
+- **Fix (suggested):** A bulk lookup endpoint (ratings and membership for a list of kind and TMDB ID pairs), or the user's rating and membership embedded in list payloads (history, watchlist, season episodes, ratings), seeded into the shared state as the Ratings page does.
+- **Evidence:** Found by the review of M4 slice 3b (ratings), by reading the strip components' load effects against the pages that render them.
+- **Logged:** 2026-12-07
