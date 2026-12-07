@@ -17,6 +17,7 @@ import (
 
 // Watchlist is the signed-in user's saved movies and shows.
 type Watchlist interface {
+	LookupWatchlist(context.Context, int64, tracking.LookupIDs) (tracking.WatchlistLookup, error)
 	GetWatchlistItem(context.Context, int64, tracking.WatchlistKind, int) (*tracking.WatchlistItem, error)
 	PutWatchlistItem(context.Context, int64, tracking.WatchlistKind, int, *string, *int64) (tracking.WatchlistItem, error)
 	DeleteWatchlistItem(context.Context, int64, tracking.WatchlistKind, int) error
@@ -31,6 +32,7 @@ type watchlistHandlers struct {
 
 func (h *watchlistHandlers) register(api *apiMux) {
 	api.handle("GET /api/v1/watchlist", h.auth.withUser(h.list))
+	api.handle("GET /api/v1/watchlist/lookup", h.auth.withUser(h.lookup))
 	api.handle("PUT /api/v1/watchlist/order", h.auth.withUser(h.move))
 	for _, target := range []struct {
 		path string
