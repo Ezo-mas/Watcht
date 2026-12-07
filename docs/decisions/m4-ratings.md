@@ -16,6 +16,14 @@ draft PR #34. See the [rewrite plan](../rewrite-plan.md) for milestone status.
   authenticated data API guard. `PUT` accepts `{"value": 8}`. `GET` returns
   `{"rating": null}` for a stored item without a score. `DELETE` is idempotent
   for a stored item. Ratings work from stored metadata without a TMDB key.
+- `GET /api/v1/ratings/lookup` accepts repeatable `movie`, `show`, and
+  `episode` TMDB IDs. IDs must be positive integers, and each request
+  accepts at most 100 IDs total, including duplicates. Invalid queries
+  return 400 `invalid_request`. The response has `movies`, `shows`, and
+  `episodes` maps keyed by TMDB ID. Each requested ID maps to
+  `{"value":8,"rated_at":"..."}` or `null` if the caller has no rating
+  or the title is unstored. An unused kind returns an empty map. The
+  route accepts both sessions and API tokens.
 - `GET /api/v1/ratings` returns scores newest first by default. It filters by
   repeatable `kind` (movie, show, episode) and `value` (1 to 10), and by `q`,
   a trimmed case-insensitive title substring of at most 100 characters (the
@@ -51,9 +59,11 @@ DESIGN.md's Ratings section has the details.
 - The card bar's TMDB heart is now a star: an outline until you rate the
   title, gold after; the percentage stays TMDB's. It opens a small modal
   dialog with a light backdrop blur (a native `<dialog>`, so the page
-  behind is inert). Each card reads its rating once, as cards read
-  watchlist membership; the Ratings page seeds the shared state from its
-  list instead, skipping titles changed after the request started.
+  behind is inert). Cards share their rating reads. The state batches
+  reads queued in the same tick into requests of up to 100 IDs. The
+  Ratings page seeds the shared state from its list, skipping titles
+  changed after the request started. All episodes still adds cards in
+  chunks of 100 as the user scrolls.
 - Your rating has its own gold tokens (`rated`, `on-screen-rated`), apart
   from TMDB's orange.
 - Ratings page cards keep the normal bar and show your score and word, the
