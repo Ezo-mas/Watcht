@@ -3,7 +3,9 @@
 	import type { WatchlistKind } from '#lib/api/types.js';
 	import { stripSquare } from '#lib/strip.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
+	import { listSummary } from '#lib/watchlist-view.js';
 	import MenuPopover, { menuItem } from './MenuPopover.svelte';
+	import Tooltip from './Tooltip.svelte';
 	import WatchlistButton from './WatchlistButton.svelte';
 
 	let {
@@ -20,8 +22,18 @@
 		onremoved?: () => void;
 	} = $props();
 	const watchlist = useWatchlist();
-	const listed = $derived(watchlist.entry(kind, tmdbId).item !== null);
+	const entry = $derived(watchlist.entry(kind, tmdbId));
+	const listed = $derived(entry.item !== null);
+	// The lists it's on, for the card's hover and focus info. Only the
+	// watchlist exists until custom lists arrive.
+	const lists = $derived(entry.ready && entry.item ? ['Watchlist'] : []);
+	const summary = $derived(listSummary(lists));
 	const id = $props.id();
+
+	/** Moves focus here (a card's bookmark went away once the title was saved). */
+	export function focus() {
+		trigger?.focus();
+	}
 	let trigger = $state<HTMLButtonElement>();
 	let open = $state(false);
 	$effect(() => {
@@ -39,7 +51,8 @@
 	aria-haspopup="dialog"
 	aria-expanded={open}
 	aria-label="Add {title} to a list"
-	title="Add to list"
+	aria-describedby={compact ? `${id}-info` : undefined}
+	title={compact ? undefined : 'Add to list'}
 	class={compact
 		? [
 				stripSquare,
@@ -60,6 +73,27 @@
 	</svg>
 	{#if !compact}Add to list{/if}
 </button>
+{#if compact}
+	<Tooltip anchor={trigger} id="{id}-info">
+		{#if entry.error}
+			Couldn't check your lists
+		{:else if !entry.ready}
+			Checking your lists…
+		{:else if summary.count === 0}
+			{summary.heading}
+		{:else}
+			<span class="block">
+				On <strong class="font-semibold">{summary.count}</strong>
+				{summary.count === 1 ? 'list' : 'lists'}<span class="sr-only">:</span>
+			</span>
+			<span class="mt-1 block border-t border-canvas/20 pt-1">
+				{#each lists as name, i (name)}<span class="block"
+						>{name}{#if i < lists.length - 1}<span class="sr-only">,</span>{/if}</span
+					>{/each}
+			</span>
+		{/if}
+	</Tooltip>
+{/if}
 <MenuPopover id="{id}-lists" title="Add to lists" anchor={trigger} bind:open>
 	<div class="p-2"><WatchlistButton {kind} {tmdbId} {title} {onremoved} allowRemove /></div>
 	<button

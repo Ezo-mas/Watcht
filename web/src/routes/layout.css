@@ -115,6 +115,17 @@
 		}
 	}
 
+	/*
+	 * Tailwind's preflight gives buttons the default arrow; anything that
+	 * acts on a click shows the hand. Off or inert controls keep the arrow
+	 * (placeholders add not-allowed themselves), and a utility on the
+	 * control (cursor-wait, cursor-grab) still wins.
+	 */
+	button:not(:disabled, [aria-disabled='true']),
+	[role='button']:not([aria-disabled='true']) {
+		cursor: pointer;
+	}
+
 	/* One focus ring for every control, shown for keyboard focus. */
 	:focus-visible {
 		outline: 2px solid var(--color-focus);

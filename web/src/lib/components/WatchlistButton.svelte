@@ -7,18 +7,32 @@
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import InlineConfirm from './InlineConfirm.svelte';
 	import MenuPopover from './MenuPopover.svelte';
+	import Tooltip from './Tooltip.svelte';
 
 	interface Props {
 		kind: WatchlistKind;
 		tmdbId: number;
 		title: string;
 		compact?: boolean;
-		/** Only the chooser row offers removal; the direct shortcut is inert once saved. */
+		/**
+		 * Listed, it offers confirmed removal (the chooser's row, a title
+		 * page's button); otherwise the shortcut is inert once saved.
+		 */
 		allowRemove?: boolean;
 		onremoved?: () => void;
+		/** After this button added the title (a card hides it then and moves focus on). */
+		onadded?: () => void;
 	}
 
-	let { kind, tmdbId, title, compact = false, allowRemove = false, onremoved }: Props = $props();
+	let {
+		kind,
+		tmdbId,
+		title,
+		compact = false,
+		allowRemove = false,
+		onremoved,
+		onadded
+	}: Props = $props();
 	const watchlist = useWatchlist();
 	const entry = $derived(watchlist.entry(kind, tmdbId));
 	const listed = $derived(entry.ready && entry.item !== null);
@@ -34,6 +48,16 @@
 						? `Remove ${title} from watchlist`
 						: `${title} is on your watchlist`
 					: `Add ${title} to watchlist`
+	);
+	// The card's tooltip: what a click does, without the title the card shows.
+	const tip = $derived(
+		entry.error
+			? 'Retry loading watchlist'
+			: !entry.ready
+				? 'Loading watchlist…'
+				: listed
+					? 'On your watchlist'
+					: 'Add to watchlist'
 	);
 	const id = $props.id();
 	let trigger = $state<HTMLButtonElement>();
@@ -58,7 +82,10 @@
 		if (!entry.ready || listed) return;
 		try {
 			const saved = await watchlist.save(kind, tmdbId);
-			if (saved) toast.success(`Added ${title} to your watchlist.`);
+			if (saved) {
+				toast.success(`Added ${title} to your watchlist.`);
+				onadded?.();
+			}
 		} catch (e) {
 			if (account === watchlist.generation) toast.error(errorMessage(e));
 		}
@@ -91,7 +118,7 @@
 	aria-haspopup={removable ? 'dialog' : undefined}
 	aria-expanded={removable ? open : undefined}
 	popovertarget={removable && !entry.busy ? `${id}-remove` : undefined}
-	title={label}
+	title={compact ? undefined : label}
 	onclick={activate}
 	class={[
 		compact
@@ -100,7 +127,7 @@
 					listed ? 'bg-listed text-on-listed' : 'text-on-screen-muted hover:text-on-screen'
 				]
 			: [
-					'inline-flex h-10 w-full items-center gap-2.5 rounded-md border px-4 text-sm font-medium transition-colors',
+					'group/wl inline-flex h-10 w-full items-center gap-2.5 rounded-md border px-4 text-sm font-medium transition-colors',
 					listed
 						? ['border-listed/50 bg-listed/10 text-listed', allowRemove && 'hover:bg-listed/20']
 						: 'border-line text-ink hover:border-line-strong hover:bg-raised'
@@ -112,7 +139,7 @@
 		aria-hidden="true"
 		viewBox="0 0 16 16"
 		class="size-4 shrink-0"
-		fill="none"
+		fill={listed && !compact ? 'currentColor' : 'none'}
 		stroke="currentColor"
 		stroke-width="1.8"
 		stroke-linecap="round"
@@ -121,15 +148,24 @@
 		<path d="M4 2h8v12l-4-2.75L4 14z" />
 	</svg>
 	{#if !compact}
-		{entry.error
-			? 'Retry watchlist'
-			: !entry.ready
-				? 'Loading watchlist…'
-				: listed
-					? 'On your watchlist'
-					: 'Add to watchlist'}
+		{#if removable}
+			<!-- Says what a click does on hover and keyboard focus. -->
+			<span class="group-hover/wl:hidden group-focus-visible/wl:hidden">On your watchlist</span>
+			<span aria-hidden="true" class="hidden group-hover/wl:inline group-focus-visible/wl:inline"
+				>Remove from watchlist…</span
+			>
+		{:else}
+			{entry.error
+				? 'Retry watchlist'
+				: !entry.ready
+					? 'Loading watchlist…'
+					: listed
+						? 'On your watchlist'
+						: 'Add to watchlist'}
+		{/if}
 	{/if}
 </button>
+{#if compact}<Tooltip anchor={trigger} text={tip} />{/if}
 {#if entry.error}
 	<span id="{id}-error" class={compact ? 'sr-only' : 'text-xs text-danger'}>{entry.error}</span>
 {/if}

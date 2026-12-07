@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { stripSquare } from '#lib/strip.js';
 	import type { WatchlistKind } from '#lib/api/types.js';
+	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import WatchlistButton from './WatchlistButton.svelte';
 	import ListChooser from './ListChooser.svelte';
+	import Tooltip from './Tooltip.svelte';
 
 	interface Props {
 		/** What it would add, for its name ("S01E02", "Season 1"); empty for the card's own title. */
@@ -12,6 +15,23 @@
 	}
 
 	let { what = '', target, onremoved }: Props = $props();
+	const watchlist = useWatchlist();
+	// Once the title is saved the bookmark goes; the list button, blue now,
+	// says where it is and removes it.
+	const listed = $derived.by(() => {
+		if (!target) return false;
+		const entry = watchlist.entry(target.kind, target.tmdbId);
+		return entry.ready && entry.item !== null;
+	});
+	let chooser = $state<ListChooser>();
+	let placeholder = $state<HTMLButtonElement>();
+
+	// The bookmark that had focus has just gone: focus the list button
+	// beside it, unless focus has moved somewhere on purpose meanwhile.
+	async function added() {
+		await tick();
+		if (!document.activeElement || document.activeElement === document.body) chooser?.focus();
+	}
 
 	const label = $derived(
 		what
@@ -21,18 +41,22 @@
 </script>
 
 <!--
-	The watchlist button on a card's bar. The watchlist arrives in slice 3;
-	until then it does nothing and says so (DESIGN.md, Placeholders).
+	The watchlist actions on a card's bar: the list button, then the
+	bookmark while the title isn't saved (after Trakt's bar). Season and
+	episode cards keep an inert placeholder until those can be listed
+	(DESIGN.md, Placeholders).
 -->
 {#if target}
-	<WatchlistButton {...target} compact {onremoved} />
-	<ListChooser {...target} compact {onremoved} />
+	<ListChooser bind:this={chooser} {...target} compact {onremoved} />
+	{#if !listed}
+		<WatchlistButton {...target} compact {onremoved} onadded={added} />
+	{/if}
 {:else}
 	<button
+		bind:this={placeholder}
 		type="button"
 		aria-disabled="true"
 		aria-label={label}
-		title="Add to watchlist (coming in a later update)"
 		class={[stripSquare, 'cursor-not-allowed text-on-screen-muted/40']}
 	>
 		<svg
@@ -46,4 +70,5 @@
 			><path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01" /></svg
 		>
 	</button>
+	<Tooltip anchor={placeholder} text="Add to watchlist: coming in a later update" />
 {/if}

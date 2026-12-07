@@ -38,7 +38,7 @@
 
 <div class={['flex flex-col gap-2', className]}>
 	<span id="{id}-later" hidden>Coming in a later update</span>
-	{#if watchlist}<WatchlistButton {...watchlist} /><ListChooser {...watchlist} />{/if}
+	{#if watchlist}<WatchlistButton {...watchlist} allowRemove /><ListChooser {...watchlist} />{/if}
 	{#each actions.filter((a) => !watchlist || a.label !== 'Add to watchlist') as action (action.label)}
 		<button
 			type="button"
