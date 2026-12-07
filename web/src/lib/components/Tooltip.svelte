@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { coveredTop, outOfView, placeNear } from '#lib/anchor.js';
+	import { tooltipClosed, tooltipOpened } from '#lib/tooltip-scroll.js';
 
 	interface Props {
 		/** The control it describes; listeners go on it. */
@@ -46,6 +47,7 @@
 		} catch {
 			return;
 		}
+		tooltipOpened(hide);
 		const box = anchor.getBoundingClientRect();
 		const inset = coveredTop();
 		if (outOfView(box, viewport(), inset)) {
@@ -64,6 +66,7 @@
 	function hide() {
 		clearTimeout(showTimer);
 		clearTimeout(hideTimer);
+		tooltipClosed(hide);
 		try {
 			if (isOpen()) tip?.hidePopover();
 		} catch {
@@ -99,16 +102,12 @@
 				hide();
 			}
 		};
-		const scroll = () => {
-			if (isOpen()) hide();
-		};
 		node.addEventListener('pointerenter', enter);
 		node.addEventListener('pointerleave', hideSoon);
 		node.addEventListener('pointerdown', hide);
 		node.addEventListener('focus', focus);
 		node.addEventListener('blur', hide);
 		node.addEventListener('keydown', key);
-		window.addEventListener('scroll', scroll, { capture: true, passive: true });
 		return () => {
 			hide();
 			node.removeEventListener('pointerenter', enter);
@@ -117,7 +116,6 @@
 			node.removeEventListener('focus', focus);
 			node.removeEventListener('blur', hide);
 			node.removeEventListener('keydown', key);
-			window.removeEventListener('scroll', scroll, { capture: true });
 		};
 	});
 </script>

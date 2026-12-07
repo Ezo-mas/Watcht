@@ -4,7 +4,8 @@
 // owns the order: this only reports where the card is over, and the
 // page moves it in its list, so the grid reflows (and animates) as the
 // pointer goes. A copy of the card follows the pointer; the card itself
-// stays in the grid as the drop placeholder.
+// stays in the grid as the drop placeholder. startDrag returns a function
+// that ends the drag without dropping or cancelling (the page going away).
 
 export interface DragHooks {
 	/** The grid: positioned (relative), its children the cards with data-drag-id. */
@@ -15,7 +16,10 @@ export interface DragHooks {
 	move: (id: number, to: number) => void;
 	/** The pointer was let go after moving it (the page saves the order if it changed). */
 	drop: (id: number) => void;
-	/** Escape or a cancelled pointer: the page puts the order back. */
+	/**
+	 * Escape, a cancelled pointer, a mouse let go outside the window, or the
+	 * window losing focus or being hidden: the page puts the order back.
+	 */
 	cancel: (id: number) => void;
 	/** It started moving (past a few pixels). */
 	start?: (id: number) => void;
@@ -43,10 +47,17 @@ export function cardAt(
 	return hit ? hit.id : -1;
 }
 
-export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): void {
-	if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+/** The bottom of the sticky app header in the viewport (0 without one). */
+function headerBottom(): number {
+	const bottom = document.querySelector('[data-app-header]')?.getBoundingClientRect().bottom ?? 0;
+	return Math.max(0, bottom);
+}
+
+export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): () => void {
+	const none = () => {};
+	if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return none;
 	const card = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-drag-id]');
-	if (!card) return;
+	if (!card) return none;
 	event.preventDefault();
 
 	const pointer = event.pointerId;
@@ -99,6 +110,8 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): vo
 	}
 
 	function retarget() {
+		// Cards scrolled under the sticky header are hidden: no target there.
+		if (y < headerBottom()) return;
 		const grid = hooks.grid;
 		const box = grid.getBoundingClientRect();
 		const cards = [...grid.children]
@@ -129,6 +142,11 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): vo
 
 	function onmove(e: PointerEvent) {
 		if (e.pointerId !== pointer) return;
+		// The button came up where this window didn't see it (outside it).
+		if (e.pointerType === 'mouse' && e.buttons === 0) {
+			finish(false);
+			return;
+		}
 		x = e.clientX;
 		y = e.clientY;
 		if (!active) {
@@ -141,8 +159,7 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): vo
 		e.preventDefault();
 		place();
 		retarget();
-		const header = document.querySelector('[data-app-header]')?.getBoundingClientRect().bottom ?? 0;
-		const top = Math.max(0, header) + EDGE;
+		const top = headerBottom() + EDGE;
 		const bottom = window.innerHeight - EDGE;
 		scrollSpeed =
 			y < top
@@ -153,18 +170,25 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): vo
 		if (scrollSpeed !== 0 && !frame) frame = requestAnimationFrame(autoscroll);
 	}
 
-	function finish(dropped: boolean) {
+	let done = false;
+	/** Ends the drag: tells the page unless `tell` is false (it went away). */
+	function finish(dropped: boolean, tell = true) {
+		if (done) return;
+		done = true;
 		window.removeEventListener('pointermove', onmove);
 		window.removeEventListener('pointerup', onup);
 		window.removeEventListener('pointercancel', oncancel);
 		window.removeEventListener('keydown', onkey, true);
+		window.removeEventListener('blur', onleave);
+		document.removeEventListener('visibilitychange', onhidden);
 		if (frame) cancelAnimationFrame(frame);
 		frame = 0;
 		ghost?.remove();
 		ghost = null;
 		document.body.style.userSelect = userSelect;
-		if (!active) return;
+		const started = active;
 		active = false;
+		if (!started || !tell) return;
 		if (dropped) hooks.drop(id);
 		else hooks.cancel(id);
 	}
@@ -181,9 +205,19 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): vo
 		e.stopPropagation();
 		finish(false);
 	}
+	// Another window or tab in front: the pointer's release won't come here.
+	function onleave() {
+		finish(false);
+	}
+	function onhidden() {
+		if (document.visibilityState === 'hidden') finish(false);
+	}
 
 	window.addEventListener('pointermove', onmove, { passive: false });
 	window.addEventListener('pointerup', onup);
 	window.addEventListener('pointercancel', oncancel);
 	window.addEventListener('keydown', onkey, true);
+	window.addEventListener('blur', onleave);
+	document.addEventListener('visibilitychange', onhidden);
+	return () => finish(false, false);
 }
