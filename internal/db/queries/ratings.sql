@@ -126,3 +126,25 @@ WHERE r.user_id = sqlc.arg(user_id)
     AND (p.pattern = ''
         OR (COALESCE(m.title, s.name, e.name) LIKE p.pattern ESCAPE '\')
         OR (es.name LIKE p.pattern ESCAPE '\'));
+
+-- name: LookupRatings :many
+-- JSON arrays avoid sqlc.slice's SQLite binding issue with reused parameters.
+-- Read from the ID lists first, then probe the per-user rating indexes.
+WITH p AS (SELECT CAST(sqlc.arg(movie_ids) AS TEXT) AS movie_ids,
+    CAST(sqlc.arg(show_ids) AS TEXT) AS show_ids,
+    CAST(sqlc.arg(episode_ids) AS TEXT) AS episode_ids,
+    CAST(sqlc.arg(user_id) AS INTEGER) AS user_id)
+SELECT CAST('movie' AS TEXT) AS kind, m.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN movies AS m ON m.tmdb_id IN (SELECT value FROM json_each(p.movie_ids))
+CROSS JOIN ratings AS r ON r.movie_id = m.id AND r.user_id = p.user_id
+UNION ALL
+SELECT 'show', s.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN shows AS s ON s.tmdb_id IN (SELECT value FROM json_each(p.show_ids))
+CROSS JOIN ratings AS r ON r.show_id = s.id AND r.user_id = p.user_id
+UNION ALL
+SELECT 'episode', e.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN episodes AS e ON e.tmdb_id IN (SELECT value FROM json_each(p.episode_ids))
+CROSS JOIN ratings AS r ON r.episode_id = e.id AND r.user_id = p.user_id;
