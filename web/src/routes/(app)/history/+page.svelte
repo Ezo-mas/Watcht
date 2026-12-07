@@ -321,7 +321,12 @@
 										? { kind: 'show', tmdbId: ep.show.tmdb_id, title: ep.show.name }
 										: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
 								/>
-								{#if rating}<StripRating {rating} />{/if}
+								<StripRating
+									{rating}
+									target={ep
+										? { kind: 'episode', tmdbId: ep.tmdb_id, title: `${ep.show.name} ${code}` }
+										: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
+								/>
 							{/snippet}
 							{#snippet actions(close)}
 								<Button

@@ -268,13 +268,16 @@ describe('show page', () => {
 	});
 
 	it('loads watchlist membership and the personal rating while future actions remain disabled', () => {
-		const rendered = buttons(html());
+		const body = html();
+		const rendered = buttons(body);
 		const watchlist = rendered.find((b) => b.text === 'Loading watchlist…');
 		expect(watchlist?.tag).toContain('aria-busy="true"');
 		expect(watchlist?.tag).toMatch(/aria-label="Loading watchlist for /);
-		const rating = rendered.find((b) => b.text === 'Loading rating…');
-		expect(rating?.tag).toMatch(/aria-label="Loading rating… for /);
-		expect(rating?.tag).not.toContain('popovertarget');
+		// Your rating is the stars in the ratings band now, not a button here.
+		const stars = body.match(/<div[^>]*role="slider"[^>]*>/)?.[0] ?? '';
+		expect(stars).toMatch(/aria-label="Your rating for /);
+		expect(stars).toContain('aria-disabled="true"');
+		expect(rendered.some((b) => /rating|Rate it/i.test(b.text))).toBe(false);
 		const later = rendered.filter(
 			(b) => b.tag.includes('aria-disabled="true"') && !b.tag.includes('aria-label=')
 		);

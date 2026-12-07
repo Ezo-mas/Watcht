@@ -227,13 +227,20 @@ describe('movie page', () => {
 	});
 
 	it('loads watchlist membership and the personal rating while future actions remain disabled', () => {
-		const rendered = buttons(html());
+		const body = html();
+		const rendered = buttons(body);
 		const watchlist = rendered.find((b) => b.text === 'Loading watchlist…');
 		expect(watchlist?.tag).toContain('aria-busy="true"');
 		expect(watchlist?.tag).toContain('aria-label="Loading watchlist for The Matrix"');
-		const rating = rendered.find((b) => b.text === 'Loading rating…');
-		expect(rating?.tag).toContain('aria-label="Loading rating… for The Matrix"');
-		expect(rating?.tag).not.toContain('popovertarget');
+		// Your rating is the stars in the ratings band, off until it has loaded;
+		// the action column no longer has a rating button.
+		const stars = body.match(/<div[^>]*role="slider"[^>]*>/)?.[0] ?? '';
+		expect(stars).toContain('aria-label="Your rating for The Matrix"');
+		expect(stars).toContain('aria-disabled="true"');
+		expect(body.indexOf('role="slider"')).toBeLessThan(
+			body.indexOf('aria-label="Track The Matrix"')
+		);
+		expect(rendered.some((b) => /rating|Rate it/i.test(b.text))).toBe(false);
 		const later = rendered.filter(
 			(b) => b.tag.includes('aria-disabled="true"') && !b.tag.includes('aria-label=')
 		);
@@ -287,10 +294,11 @@ describe('movie page', () => {
 		expect(body).not.toContain('All stats');
 	});
 
-	it('has no ratings band without votes', () => {
+	it('has no TMDB entry without votes, but keeps your stars in the band', () => {
 		const body = html({ ...matrix, vote_average: 0, vote_count: 0 });
 		expect(body).not.toContain('aria-label="Ratings"');
 		expect(body).not.toContain('TMDB rating');
+		expect(body).toContain('aria-label="Your rating for The Matrix"');
 	});
 
 	it('has the sections under the overview, each in the section list', () => {

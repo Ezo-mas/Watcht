@@ -17,6 +17,9 @@ export const stripBar = 'relative z-10 flex h-10 items-center rounded-b-sm bg-st
 export const stripControl =
 	'grid h-10 shrink-0 place-items-center sm:h-8 focus-visible:outline-on-screen-accent focus-visible:-outline-offset-4 focus-visible:inset-ring-2 focus-visible:inset-ring-strip';
 
+/** A control with an icon and text side by side (the rating: star and TMDB's score). */
+export const stripRow = stripControl.replace('grid ', 'flex items-center ');
+
 /** A square control (check, watchlist): 40 px on phones, 32 px from sm. */
 export const stripSquare = `${stripControl} w-10 sm:w-8`;
 

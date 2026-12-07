@@ -158,6 +158,7 @@
 	posterUrl={season.poster_url || show.poster_url}
 	backdropUrl={episode?.still_large_url || show.backdrop_url}
 	{ratings}
+	rate={episode ? { kind: 'episode', tmdbId: episode.tmdb_id, title: fullName } : undefined}
 	links={tvPartLinks(show.tmdb_id, number, data.episodeNumber)}
 	sections={episode ? sections : []}
 	prev={arrows.prev}
@@ -199,7 +200,6 @@
 				<PlaysActions
 					title={fullName}
 					kind="episode"
-					tmdbId={id}
 					idBase="episode"
 					release={releaseOption('Air date', episode.air_date, now)}
 					watches={data.watches}

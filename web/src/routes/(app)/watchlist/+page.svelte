@@ -327,7 +327,10 @@
 								onremoved={() => void removed(item)}
 							/></span
 						>
-						{#if rating}<StripRating {rating} />{/if}
+						<StripRating
+							{rating}
+							target={{ kind: item.kind, tmdbId: item.tmdb_id, title: item.title }}
+						/>
 					{/snippet}
 					{#snippet actions(close)}
 						<Button

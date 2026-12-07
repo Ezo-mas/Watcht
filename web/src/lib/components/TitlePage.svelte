@@ -20,6 +20,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { TitleLink } from '#lib/media.js';
+	import type { RatingTarget } from '#lib/ratings.svelte.js';
 	import { currentSection } from '#lib/scroll-spy.js';
 	import Artwork from './Artwork.svelte';
 	import ExternalLinks from './ExternalLinks.svelte';
@@ -38,8 +39,10 @@
 		year: string;
 		posterUrl: string;
 		backdropUrl: string;
-		/** Scores for the band along the bottom of the hero; no band when empty. */
+		/** Scores for the band along the bottom of the hero; no band when empty and nothing to rate. */
 		ratings: Rating[];
+		/** What you rate on this page (movie, show, episode): your stars in the band. */
+		rate?: RatingTarget;
 		/** The title on other sites, as icon links under the poster. */
 		links: TitleLink[];
 		/**
@@ -83,6 +86,7 @@
 		posterUrl,
 		backdropUrl,
 		ratings,
+		rate,
 		links,
 		sections,
 		crumbs,
@@ -107,6 +111,7 @@
 	]);
 
 	const showNav = $derived(sections.length > 1);
+	const band = $derived(ratings.length > 0 || !!rate);
 	const fullName = $derived(name ?? title);
 
 	// Where each part of the body sits. With a picker it takes the first
@@ -263,7 +268,7 @@
 				bind:clientHeight={titleHeight}
 				class={backdropUrl && 'bg-linear-to-t from-screen/90 to-screen/65'}
 			>
-				<div class={[...grid, ratings.length ? 'pb-4' : 'pb-6']}>
+				<div class={[...grid, band ? 'pb-4' : 'pb-6']}>
 					<div class={['col-start-2 min-w-0', actions && 'lg:col-end-4']}>
 						{#if crumbs}
 							<div class="mb-2 sm:mb-3">{@render crumbs()}</div>
@@ -279,10 +284,10 @@
 						</h1>
 					</div>
 				</div>
-				{#if ratings.length}
+				{#if band}
 					<div class={grid}>
 						<div class={['col-start-2 min-w-0', actions && 'lg:col-end-4']}>
-							<RatingsBand {ratings} />
+							<RatingsBand {ratings} yours={rate} />
 						</div>
 					</div>
 				{/if}

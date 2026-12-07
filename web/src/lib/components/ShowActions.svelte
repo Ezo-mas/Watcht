@@ -144,9 +144,5 @@
 			<Button variant="quiet" busy={retrying} onclick={retry}>Try again</Button>
 		</div>
 	{/if}
-	<TitleActions
-		class="mt-4"
-		watchlist={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }}
-		rating={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }}
-	/>
+	<TitleActions class="mt-4" watchlist={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }} />
 </section>

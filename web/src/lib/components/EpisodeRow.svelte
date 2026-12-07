@@ -178,7 +178,10 @@
 				</div>
 			{/if}
 			<StripWatchlist what={code} />
-			{#if rating}<StripRating {rating} />{/if}
+			<StripRating
+				{rating}
+				target={{ kind: 'episode', tmdbId: episode.tmdb_id, title: `${code} “${episode.name}”` }}
+			/>
 		</div>
 	</div>
 

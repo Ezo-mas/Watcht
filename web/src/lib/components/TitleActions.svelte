@@ -1,19 +1,15 @@
 <script lang="ts">
 	import type { ClassValue } from 'svelte/elements';
 	import type { WatchlistKind } from '#lib/api/types.js';
-	import type { RatingTarget } from '#lib/ratings.svelte.js';
 	import WatchlistButton from './WatchlistButton.svelte';
 	import ListChooser from './ListChooser.svelte';
-	import RatingButton from './RatingButton.svelte';
 
 	let {
 		class: className,
-		watchlist,
-		rating
+		watchlist
 	}: {
 		class?: ClassValue;
 		watchlist?: { kind: WatchlistKind; tmdbId: number; title: string };
-		rating?: RatingTarget;
 	} = $props();
 
 	const id = $props.id();
@@ -30,7 +26,6 @@
 			'M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01'
 		)}
 	{/if}
-	{#if rating}<RatingButton {...rating} />{/if}
 	{@render placeholder('Where to watch', 'M2.25 3.25h11.5v8H2.25zM5.5 13.75h5M7 5.75v3l2.5-1.5z')}
 </div>
 
