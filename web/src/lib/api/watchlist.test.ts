@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	lookupWatchlist,
 	moveWatchlistItem,
 	removeWatchlistItem,
 	saveWatchlistItem,
@@ -13,6 +14,25 @@ function response(body: unknown, status = 200) {
 }
 
 describe('watchlist endpoints', () => {
+	it('sends repeated TMDB IDs by kind to the membership lookup', async () => {
+		const result = { movies: { 603: null }, shows: { 1396: null, 1397: null } };
+		const request = response(result);
+		expect(
+			await lookupWatchlist(
+				[
+					{ kind: 'movie', id: 603 },
+					{ kind: 'show', id: 1396 },
+					{ kind: 'show', id: 1397 }
+				],
+				request
+			)
+		).toEqual(result);
+		expect(request).toHaveBeenCalledExactlyOnceWith(
+			'/api/v1/watchlist/lookup?movie=603&show=1396&show=1397',
+			expect.objectContaining({ method: 'GET' })
+		);
+	});
+
 	it('reads membership without turning an absent entry into an error', async () => {
 		const request = response({ item: null });
 		expect(await watchlistItem('show', 1396, request)).toBeNull();

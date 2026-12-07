@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Rating, RatingKind, RatingsPage, RatingsQuery } from './types';
+import type { Rating, RatingKind, RatingsLookup, RatingsPage, RatingsQuery } from './types';
 
 const resource = { movie: 'movies', show: 'shows', episode: 'episodes' };
 
@@ -54,4 +54,14 @@ export function ratingsPage(
 	fetchFn?: typeof fetch
 ): Promise<RatingsPage> {
 	return api('GET', `/api/v1/ratings?${ratingsListQuery(view, offset, limit)}`, undefined, fetchFn);
+}
+
+/** Reads at most 100 titles, including null for titles not stored locally. */
+export function lookupRatings(
+	targets: { kind: RatingKind; id: number }[],
+	fetchFn?: typeof fetch
+): Promise<RatingsLookup> {
+	const query = new URLSearchParams();
+	for (const target of targets) query.append(target.kind, String(target.id));
+	return api('GET', `/api/v1/ratings/lookup?${query}`, undefined, fetchFn);
 }

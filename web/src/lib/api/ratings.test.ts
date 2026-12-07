@@ -1,8 +1,32 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ratingsListQuery, ratingsPage } from './ratings';
+import { lookupRatings, ratingsListQuery, ratingsPage } from './ratings';
 import type { RatingsQuery } from './types';
 
 const all: RatingsQuery = { kinds: [], values: [], q: '', sort: 'rated', order: 'desc' };
+
+it('sends repeated TMDB IDs by kind to the ratings lookup', async () => {
+	const result = {
+		movies: { 603: null, 604: null },
+		shows: { 1396: null },
+		episodes: { 100: null }
+	};
+	const request = vi.fn(async () => Response.json(result));
+	expect(
+		await lookupRatings(
+			[
+				{ kind: 'movie', id: 603 },
+				{ kind: 'movie', id: 604 },
+				{ kind: 'show', id: 1396 },
+				{ kind: 'episode', id: 100 }
+			],
+			request
+		)
+	).toEqual(result);
+	expect(request).toHaveBeenCalledExactlyOnceWith(
+		'/api/v1/ratings/lookup?movie=603&movie=604&show=1396&episode=100',
+		expect.objectContaining({ method: 'GET' })
+	);
+});
 
 describe('ratings list query', () => {
 	it('always sends the sort and its direction, and the page', () => {

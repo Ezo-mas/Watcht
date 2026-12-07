@@ -2,6 +2,7 @@ import { api } from './client';
 import type {
 	WatchlistItem,
 	WatchlistKind,
+	WatchlistLookup,
 	WatchlistPage,
 	WatchlistRef,
 	WatchlistView
@@ -68,4 +69,14 @@ export function moveWatchlistItem(
 		},
 		fetchFn
 	);
+}
+
+/** Reads at most 100 titles, including null for titles not stored locally. */
+export function lookupWatchlist(
+	targets: { kind: WatchlistKind; id: number }[],
+	fetchFn?: typeof fetch
+): Promise<WatchlistLookup> {
+	const query = new URLSearchParams();
+	for (const target of targets) query.append(target.kind, String(target.id));
+	return api('GET', `/api/v1/watchlist/lookup?${query}`, undefined, fetchFn);
 }
