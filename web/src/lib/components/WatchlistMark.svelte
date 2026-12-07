@@ -46,7 +46,7 @@
 
 <WhenMenu
 	label="Mark {item.title} watched"
-	title="Mark watched"
+	title="Mark as watched"
 	triggerId="mark-listed-{item.id}"
 	onmark={mark}
 	working={busy}

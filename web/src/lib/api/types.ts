@@ -252,3 +252,18 @@ export interface WatchlistPage {
 	items: WatchlistItem[];
 	next_offset: number | null;
 }
+
+/** GET /api/v1/watchlist's sort: your order (rank), date added, release date, title, TMDB score. */
+export type WatchlistSort = 'rank' | 'added' | 'release' | 'title' | 'score';
+export type SortOrder = 'asc' | 'desc';
+
+export interface WatchlistView {
+	sort: WatchlistSort;
+	order: SortOrder;
+}
+
+/** A title on the watchlist, as PUT /api/v1/watchlist/order names it. */
+export interface WatchlistRef {
+	kind: WatchlistKind;
+	tmdb_id: number;
+}
