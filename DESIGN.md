@@ -318,11 +318,14 @@ Season and episode pages).
   - If the plays fail to load, the page still shows: "Mark as watched",
     and the error with "Try again".
   - Under it, 40 px buttons spaced 8 px apart: the bookmark-shaped
-    "Add to watchlist" (`WatchlistButton`), then the separate bulleted-list
-    "Add to list" (`ListChooser`). The watchlist button turns blue and
-    reads "On your watchlist" when listed; this direct shortcut is then
-    disabled and opens no menu. Removal is available through the list
-    chooser's Watchlist row. "Rate it" and "Where to watch"
+    "Add to watchlist" (`WatchlistButton` with `allowRemove`), then the
+    separate bulleted-list "Add to list" (`ListChooser`). The watchlist
+    button toggles (maintainer decision, 2026-12-06): it adds in one
+    click; listed, it's blue with a filled bookmark and reads "On your
+    watchlist", switching to "Remove from watchlist…" on hover and
+    keyboard focus, and a click opens the confirm ("Remove The Matrix
+    from your watchlist?", Remove / Cancel). Focus stays on the button
+    both ways. The list chooser's Watchlist row offers the same. "Rate it" and "Where to watch"
     remain deliberate placeholders. Episode/season-specific watchlist
     placeholders stay inert: this slice stores movies and shows only.
 - **Plays menu** (`PlaysButton`, on the shared `MenuPopover` shell; see
@@ -642,7 +645,7 @@ with a soft shadow.
   the history toolbar, the action columns' rating and where-to-watch
   buttons, the episode and season
   cards' watchlist button, the list chooser's "New list", the watchlist's
-  future filter/search/sort controls, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
+  future filter and search controls, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
   lists, and the title page's section filters
   (`PlaceholderFilter`, described by the section's "coming" line).
   Content that comes later is shown as static shapes on `raised` (no
@@ -799,12 +802,17 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     (`text-surface`). Hover, keyboard focus, and an open menu turn it
     `watched-hover`; it stays a check. Its name is "Breaking Bad S01E02:
     watched. History options", and it opens the history menu (below).
-  - Watchlist (`StripWatchlist`): a bookmark outline, followed by a separate
-    bulleted-list button. On movie/show cards both are icon-only, with
-    accessible names and tooltips matching the title-page actions. Listed
-    squares fill `listed` and use `on-listed` icons; the saved bookmark
-    shortcut is disabled, while the list icon remains actionable. Unlisted icons use
-    `on-screen-muted`. History episode cards target their parent show,
+  - Watchlist (`StripWatchlist`): the bulleted-list button, then a
+    bookmark outline while the title isn't listed (after Trakt's bar, so
+    the list button never moves). On movie/show cards both are
+    icon-only, with accessible names. The bookmark only adds; once the
+    title is listed it's gone (focus that was on it moves to the list
+    button), and the list square fills `listed` with an `on-listed` icon.
+    While membership is loading or failed, the bookmark stays (loading or
+    retry), so nothing is claimed. Unlisted icons use `on-screen-muted`.
+    The list button's tooltip is its description: "On **1** list", a
+    hairline, and the list names ("Watchlist"; custom lists later), or
+    "Not on any list". History episode cards target their parent show,
     named explicitly. Season/episode-specific placeholders stay greyed
     out until those targets are supported.
   - Rating (`StripRating`): a filled heart in `on-screen-accent` and
@@ -817,6 +825,21 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   it.
 - **Tooltip** (`tooltip`): the link's `title`, when the caption alone
   isn't the full name (a season card's "Breaking Bad – Season 1").
+- **Bar tooltips** (`Tooltip`): every bar button has one saying what it
+  does ("Mark as watched", "Add to watchlist", "More actions"), in the
+  watched check's tooltip style (12 px, `canvas` on `ink`, `rounded-md`),
+  centred above the button (below when there's no room). It shows on
+  mouse hover after 300 ms and at once on keyboard focus, never on touch
+  (long-press and the ⋯ dialog stay the touch path); it stays while the
+  pointer is on it, and Esc, a click, scrolling, or the button's menu
+  opening hide it. It never takes focus, and focus coming back from the
+  button's own menu doesn't reopen it. When it only repeats the button's
+  name it's `aria-hidden`; when it adds something (the list button's
+  lists) it's the button's `aria-describedby`. A disabled card check
+  keeps its native title, which is also its description.
+- **Cursor:** enabled buttons and `role="button"` show the hand (a base
+  rule in `layout.css`, since Tailwind's preflight resets it); disabled
+  and `aria-disabled` ones keep the arrow, placeholders `not-allowed`.
 - **Progress** (`progress`, 0 to 1; a show's season cards): a 4 px bar
   joined under the poster, `watched` on a `line` track, decoration (the
   caption says it in words), partly filled for a partly watched season
@@ -892,22 +915,65 @@ a muted description band, and the existing poster grid. Unsupported
 toolbar controls are explicit future placeholders. No invented totals or
 custom lists are shown.
 
-- Movies and shows only, ordered by saved position then original entry
-  ID. Captions show title, type/year, and position; notes sit under the
-  caption. The strip keeps a neutral "Mark watched" check (no watched
-  state is claimed without loading it), bookmark, list chooser, note/order
-  editor, and TMDB score. On a phone, controls are 40 px squares and the
-  note/order editor moves into the card actions dialog so the strip fits.
+- Movies and shows only. Captions show the title and, when known, the
+  release or first-air date ("4 Dec 2026", 12 px `muted`, tabular); the
+  note, if any, sits under the caption, two lines at most with the full
+  text in its tooltip. No type, year, or position line. The bar has a
+  neutral "Mark as watched" check (no watched state is claimed without
+  loading it), the list button (blue: every card here is listed, so no
+  bookmark), from `sm` the ⋯ menu (`WatchlistMore`: "Add note" or "Edit
+  note", then "Remove from watchlist" with an `InlineConfirm`), and the
+  TMDB score. On a phone the ⋯ menu's actions are in the card actions
+  dialog (with "Add note"/"Edit note"), so the bar keeps 40 px squares.
+- **Note** (`WatchlistNote`): a `MenuPopover` titled "Note" (320 px) with
+  "Your note on …", a textarea, "Just for you. It shows under the poster
+  on your watchlist; leave it empty to remove it.", "Save note" and
+  "Cancel". No position field (maintainer decision, 2026-12-06). From
+  the ⋯ menu it replaces the menu at the same ⋯, and focus goes back
+  there; saving updates the card in place (no reload) and toasts "Saved
+  your note on …" or "Removed your note on …".
+- **Toolbar** (`WatchlistToolbar`): Media and Genre stay placeholders; on
+  the right, the sort and its direction joined into one 40 px control
+  (after Trakt's): "Sort" (`muted`, hidden on phones) and the sort's name
+  open a menu ("Your order", "Date added", "Release date", "Title", "TMDB
+  score"; the current one has an `accent-text` check and
+  `aria-current`); the square button beside it flips the direction (an
+  arrow beside growing or shrinking bars), named and tooltipped with what
+  the direction means ("Newest first", "A to Z", "First to last"). A new
+  sort starts in its natural direction. The view is in the URL
+  (`?sort=release&order=asc`, defaults left out, replacing the entry),
+  so reload and Back keep it. The search placeholder stays.
+- **Reorder** (next to Search, by the heading): a quiet 32 px button with
+  a four-way arrow, `aria-pressed`; pressed, it's the pressed filter look
+  (accent border, 15% accent tint). Only with "Your order" (either
+  direction); otherwise it's off (`aria-disabled`, faded) with "Sort by
+  Your order to reorder" as its tooltip and description. Turning it on
+  loads the rest of the list first (a spinner in the button), and the
+  description band becomes the instructions on the 15% accent tint. Each
+  card gets a drag handle over the poster's top-left corner (40 px on
+  phones, 36 from `sm`; `screen` at 80% with a light blur, six dots,
+  `cursor-grab`, `touch-action: none`; the phone ⋯ stays top-right).
+  Dragging lifts a copy of the poster and bar (tilted 1.5°, a shadow)
+  that follows the pointer, while the card stays in the grid as a dashed
+  accent outline at 35% and the others slide out of its way; near the
+  window's top or bottom the page scrolls. Esc cancels. Keyboard: arrow
+  keys on a focused handle move it one place (Home and End to the ends),
+  which picks it up (accent outline round the card, the handle filled
+  accent); Enter or Space drops it, Escape puts it back, and focus
+  leaving drops it. A polite live region announces each position ("The
+  Matrix, position 3 of 20") and the result. One drop is one request; a
+  failure puts the order back and shows an error toast.
+- **Motion:** cards that leave (removed, marked watched, sorted away)
+  fade and shrink to 92% over 220 ms while the rest slide into place
+  (`animate:flip`); a sort change slides cards to their new places. With
+  reduced motion both are instant (Svelte's transitions run in script, so
+  the page checks `prefersReducedMotion` itself).
 - Marking a movie watched removes its row and watchlist membership after
   the server succeeds, including a mark merged into existing history.
   Marking a show retains its row. Pending episodes and other errors are
   shown honestly through the existing tracking messages.
-- The note/order editor uses `MenuPopover`: a private note and numeric
-  position, save/cancel, inline errors. Lower positions appear first;
-  ties retain entry order. Reordering reloads the first page because page
-  boundaries change. Removal adjusts offset paging and moves focus to a
-  remaining card or the heading. A late list response cannot restore a
-  removed card.
+- Removal adjusts offset paging and moves focus to a remaining card or
+  the heading. A late list response cannot restore a removed card.
 - Membership reads are shared by kind and TMDB ID within the authenticated
   app layout. Loading, failed lookup, absent membership, listed, and busy
   are distinct states. A failed lookup offers retry instead of pretending
@@ -919,21 +985,24 @@ custom lists are shown.
 The bookmark is the watchlist shortcut. The separate list icon opens
 "Add to lists": Watchlist is functional with its current membership;
 "New list" is a named, inert future placeholder. Removing Watchlist
-membership is offered only by this chooser's functional Watchlist row,
-with confirmation. Direct bookmark buttons stay blue and inert once
-saved, without a loading cursor. Custom named lists are future work, with no tables or fake
+membership is offered, with confirmation, by this chooser's Watchlist
+row, the title pages' watchlist button, and the watchlist page's ⋯
+menu. Card bars hide the bookmark once saved; the bookmark in the card
+actions dialog stays blue and inert, without a loading cursor. Custom named lists are future work, with no tables or fake
 list entries added here.
 
 On phone/tablet cards, holding the poster or caption for 550 ms opens
 `CardActionsDialog`, a native modal dialog with the selected poster/title
 and applicable actions. The background dims and becomes inert; focus is
-trapped in the dialog. Tap outside or press Escape to close and restore
+trapped in the dialog (a note opened from it is a popover inside the
+dialog, so it isn't inert; Esc closes the note first). Tap outside or press Escape to close and restore
 focus to the card. Regular bookmark/list controls remain visible and
 keyboard accessible. Movement beyond 10 px, scroll, pointer cancellation,
 release, or leaving the card cancels a pending hold. Navigation is
 suppressed only after a hold actually opens the dialog; ordinary taps
 and scrolling keep their usual behavior. History offers its existing
-watch-history actions; watchlist cards offer Mark watched. Other
+watch-history actions; watchlist cards offer Mark as watched and Add or
+Edit note. Other
 features in the screenshots (check-in, library, favourites) are not added.
 The phone-only overflow button on the poster opens the same dialog as a
 tap/keyboard alternative; there is only one visible overflow button per

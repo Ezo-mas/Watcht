@@ -165,14 +165,21 @@ on the show and All episodes pages; `PlaceholderActions` under both;
 `PosterCard`, the poster, action bar, and caption card that `/history`
 and a show's seasons use and the watchlist and dashboard will reuse; its
 bar's classes are in `#lib/strip.js`, shared with the episode card's,
-and `StripWatchlist` and `StripRating` are the bar's bookmark/list actions
+and `StripWatchlist` and `StripRating` are the bar's list/bookmark actions
 and TMDB score; `WatchlistButton` and `ListChooser` provide the same
-watchlist and list-picker actions in title columns.
-Direct bookmark shortcuts are inert once saved; only the Watchlist row
-inside `ListChooser` passes `allowRemove` and offers confirmed removal.
-Keep the saved blue state distinct from loading, and never give the
-disabled shortcut a popover target. `WatchlistEdit` edits
-notes and order, and `WatchlistMark` marks a saved movie/show. Custom-list
+watchlist and list-picker actions in title columns. Every bar button has
+a `Tooltip` (hover and keyboard focus, never focusable; pass `id` and
+`aria-describedby` only when it adds to the button's name).
+Card bars hide the bookmark once the title is saved; the title pages'
+button and the Watchlist row inside `ListChooser` pass `allowRemove` and
+offer confirmed removal; the card actions dialog's bookmark stays inert
+once saved. Keep the saved blue state distinct from loading, and never
+give an inert shortcut a popover target. `WatchlistNote` edits a note
+(no position), `WatchlistMore` is a watchlist card's ⋯ menu (note,
+removal), and `WatchlistMark` marks a saved movie/show. The watchlist
+page's sort lives in its URL (`parseWatchlistView` and
+`watchlistViewQuery` in `#lib/watchlist-view.js`, with the move
+helpers), and Reorder drags with `startDrag` from `#lib/grid-drag.js`. Custom-list
 creation remains a deliberate placeholder. `WatchlistState` (the factory
 in `#lib/watchlist.svelte.js`) shares per-title reads within the app layout
 and clears them when the signed-in user changes; preserve its request

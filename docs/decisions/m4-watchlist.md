@@ -13,15 +13,24 @@ milestone status.
 - Shows stay on the watchlist until the user removes them; watching one
   episode does not remove a show.
 - Watchlist and list selection are separate controls: a bookmark icon
-  adds a title to the watchlist, and a list icon opens a chooser. The
-  direct watchlist button stays visible but disabled once the title is
-  listed; removal is available through the chooser's watchlist entry.
-  Cards use icon-only versions with accessible labels. On phones, holding
+  adds a title to the watchlist, and a list icon opens a chooser. On card
+  bars the bookmark only adds and disappears once the title is listed;
+  the list button then turns blue and its hover/focus info says "On 1
+  list" with the list names ("Not on any list" otherwise). On movie and
+  show pages the big watchlist button toggles: it adds, and once listed
+  reads "On your watchlist" and removes after a confirm (maintainer
+  decision, 2026-12-06; this replaces the 2026-11-30 rule that the direct
+  button stays visible but disabled). The chooser's watchlist entry still
+  removes too. Cards use icon-only versions with accessible labels. On phones, holding
   a card opens its action menu with a watchlist option. This menu focuses the
   selected card's actions, dims the background, and blocks background
   interaction until dismissed by tapping outside or pressing Escape.
 - The chooser offers the watchlist in this slice. Named custom lists and
   their creation are deferred and may appear as deliberate placeholders.
+- The watchlist page has a sort menu (Your order, Date added, Release
+  date, Title, TMDB score, each ascending or descending) and a Reorder
+  mode whose drag and drop sets "Your order". The per-card position field
+  leaves the UI (maintainer decision, 2026-12-06).
 
 Confirmed by the maintainer on 2026-11-30. Movie removal belongs in the
 same transaction as the manual watch mark, including when that mark
@@ -63,17 +72,64 @@ maintainer's chosen workflow.
   UTF-8 bytes and rank to a nonnegative JavaScript-safe integer. Removing
   an absent entry is idempotent. Adding an entry requires stored catalog
   metadata; watchlist operations never fetch from TMDB.
-- `GET /api/v1/watchlist` returns entries by rank then ID, with `limit`
+- `GET /api/v1/watchlist` takes `sort=rank|added|release|title|score`
+  (default `rank`, "Your order") and `order=asc|desc` (default `asc`);
+  other values are 400 `invalid_request`. Ties break by entry ID in the
+  sort's direction, so pages are deterministic. `release` uses the movie
+  release date or show first air date, with undated titles last in both
+  directions; `title` ignores case; `score` is the TMDB vote average. One
+  query serves every sort through CASE expressions in `ORDER BY`, with the
+  sort passed as a one-row parameter subquery because sqlc doesn't bind
+  parameters written in `ORDER BY`. Only `rank` could use an index; the
+  others sort on joined catalog columns, so SQLite filters by user through
+  `watchlist_user_rank` and sorts that user's rows. Paging uses `limit`
   (default 50, maximum 100), `offset`, and a nullable `next_offset`.
+- `PUT /api/v1/watchlist/order` with
+  `{"kind","tmdb_id","before": {"kind","tmdb_id"} | null}` moves a title
+  to just before `before` in "Your order", or to the end for `null`
+  (`before` is required). One write transaction renumbers the user's ranks
+  densely from 1, so ranks never collide or overflow. Returns 204; 404
+  `not_found` when either title isn't on the user's watchlist; 400
+  `invalid_request` for any other bad body, including `before` naming the
+  title itself. The membership `PUT` keeps its `rank` field for imports.
   Mutation responses wrap membership in `item`; an absent membership is
   `null`. List responses use `items`.
 - All routes use the existing authenticated data-API guard, including
   API tokens, and the existing cross-origin protection and error shape.
 - The SPA shares membership state within the signed-in app layout,
   keyed by title and reset when the signed-in user changes. This avoids
-  repeated lookups for the same title on history cards. Rank edits reset
-  pagination; removals account for shifted offsets.
+  repeated lookups for the same title on history cards. Removals account
+  for shifted offsets; reordering is described under the UI round below.
 - Ratings and the other unrelated placeholders remain for later work.
+
+### UI round — 2026-12-06
+
+- Every card bar button has the hand cursor (a base rule in
+  `layout.css` for enabled, not aria-disabled buttons) and a tooltip
+  (`Tooltip`) naming its action, shown on mouse hover after 300 ms and
+  at once on keyboard focus; it never takes focus. An off card check
+  keeps its native title (its reason, also its description).
+- Watchlist cards show the title, the release or first-air date, and the
+  note (two lines, full text in the tooltip). The note is edited from the
+  card's ⋯ menu on wide screens (`WatchlistMore`, which also offers
+  confirmed removal) and from the phone actions dialog; the dialog has
+  no position field (maintainer decision).
+- The sort is kept in the page URL (`?sort=added&order=asc`, defaults
+  left out) with `replace`, so reload and Back keep it without a history
+  entry per change. Picking a sort starts it in its natural direction
+  (Your order and Title ascending; the dates and score newest or highest
+  first).
+- Reorder is only offered in Your order (either direction). Turning it on
+  loads every remaining page first (100 at a time), so each move is
+  between known neighbours and the order is kept locally after a move
+  instead of reloading pages. One drag or one keyboard pick-up/drop is
+  one `PUT /watchlist/order`; a failure restores the previous order
+  (without titles removed meanwhile) and shows an error toast. Keyboard:
+  arrow keys on a focused handle move the title, Enter or Space drops it,
+  Escape puts it back, focus leaving drops it; a polite live region
+  announces positions.
+- Removing a card animates (`animate:flip` and a 220 ms fade and shrink;
+  none with reduced motion).
 
 ## Verification — 2026-11-30
 
