@@ -169,6 +169,15 @@
 			{/if}
 		</svg>
 		<p class="min-w-0 flex-1 py-1.5 leading-snug first-letter:uppercase">{item.message}</p>
+		{#if item.action}
+			<!-- Acts on what the toast reports ("Undo"), then closes it. -->
+			<button
+				type="button"
+				onclick={() => toast.act(item.id)}
+				class="h-10 shrink-0 rounded-md px-2.5 text-sm font-semibold text-accent-text transition-colors hover:bg-raised sm:h-8"
+				>{item.action.label}</button
+			>
+		{/if}
 		<button
 			type="button"
 			aria-label="Dismiss"

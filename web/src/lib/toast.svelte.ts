@@ -6,14 +6,23 @@
 
 export type ToastTone = 'success' | 'info' | 'error';
 
+/** A button on the toast that acts on what it reports ("Undo"); it closes the toast. */
+export interface ToastAction {
+	label: string;
+	run: () => void;
+}
+
 export interface Toast {
 	id: number;
 	tone: ToastTone;
 	message: string;
+	action?: ToastAction;
 }
 
 /** How long success and info toasts stay, in ms; errors stay until dismissed. */
 export const TOAST_DURATION = 5000;
+/** A toast with an action stays a little longer, so there's time to reach it. */
+export const TOAST_ACTION_DURATION = 8000;
 /** How many are shown at once; older ones drop off. */
 export const TOAST_LIMIT = 3;
 
@@ -33,8 +42,8 @@ class Toaster {
 	/** Why each toast is held (hovered, focused); it runs again when none is left. */
 	#holds = new Map<number, { hover: boolean; focus: boolean }>();
 
-	success(message: string): number {
-		return this.show('success', message);
+	success(message: string, action?: ToastAction): number {
+		return this.show('success', message, action);
 	}
 
 	info(message: string): number {
@@ -46,20 +55,32 @@ class Toaster {
 	}
 
 	/** Shows a toast; returns its id. */
-	show(tone: ToastTone, message: string): number {
+	show(tone: ToastTone, message: string, action?: ToastAction): number {
 		// The same toast again (a repeated action) replaces the shown one:
 		// back on top, with a fresh timeout, instead of a stack of copies.
 		const same = this.items.find((t) => t.tone === tone && t.message === message);
 		if (same) this.#stop(same.id);
 		const id = this.#next++;
-		const items = [{ id, tone, message }, ...this.items.filter((t) => t !== same)];
+		const items = [{ id, tone, message, action }, ...this.items.filter((t) => t !== same)];
 		for (const old of items.slice(TOAST_LIMIT)) this.#stop(old.id);
 		this.items = items.slice(0, TOAST_LIMIT);
 		if (tone !== 'error') {
-			this.#timers.set(id, { remaining: TOAST_DURATION, started: null, handle: undefined });
+			this.#timers.set(id, {
+				remaining: action ? TOAST_ACTION_DURATION : TOAST_DURATION,
+				started: null,
+				handle: undefined
+			});
 			this.resume(id);
 		}
 		return id;
+	}
+
+	/** Runs a toast's action and closes it. */
+	act(id: number) {
+		const item = this.items.find((t) => t.id === id);
+		if (!item?.action) return;
+		this.dismiss(id);
+		item.action.run();
 	}
 
 	dismiss(id: number) {
