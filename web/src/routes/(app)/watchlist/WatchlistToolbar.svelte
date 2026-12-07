@@ -10,14 +10,23 @@
 		watchlistSorts
 	} from '#lib/watchlist-view.js';
 
-	let { view, onview }: { view: WatchlistView; onview: (view: WatchlistView) => void } = $props();
+	let {
+		view,
+		onview,
+		disabled = false
+	}: {
+		view: WatchlistView;
+		onview: (view: WatchlistView) => void;
+		/** The sort can't change now (Reorder is loading the whole list). */
+		disabled?: boolean;
+	} = $props();
 
 	const id = $props.id();
 	const control =
 		'inline-flex h-10 items-center gap-2 rounded-md border border-line bg-field px-3 text-sm text-muted opacity-60 aria-disabled:cursor-not-allowed';
 	// The working sort: the same shape as the placeholders, at full strength.
 	const live =
-		'inline-flex h-10 items-center gap-2 border border-line bg-surface text-sm text-ink transition-colors hover:border-line-strong hover:bg-raised';
+		'inline-flex h-10 items-center gap-2 border border-line bg-surface text-sm text-ink transition-colors hover:border-line-strong hover:bg-raised disabled:cursor-wait disabled:opacity-60';
 	let sortButton = $state<HTMLButtonElement>();
 	let orderButton = $state<HTMLButtonElement>();
 	let menu = $state<MenuPopover>();
@@ -27,7 +36,7 @@
 
 	function choose(sort: WatchlistView['sort']) {
 		menu?.close();
-		if (sort !== view.sort) onview(pickSort(sort));
+		if (sort !== view.sort && !disabled) onview(pickSort(sort));
 	}
 </script>
 
@@ -49,6 +58,7 @@
 				bind:this={sortButton}
 				type="button"
 				popovertarget="{id}-sort"
+				{disabled}
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				aria-label="Sort: {sortLabel(view.sort)}"
@@ -71,6 +81,7 @@
 				bind:this={orderButton}
 				type="button"
 				aria-label="{direction}. Switch to {other.toLowerCase()}"
+				{disabled}
 				onclick={() => onview(flipOrder(view))}
 				class={[live, '-ml-px w-10 justify-center rounded-r-md']}
 			>

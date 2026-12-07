@@ -5,7 +5,6 @@
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
-	import { moveWatchlistItem, watchlistPage } from '#lib/api/watchlist.js';
 	import type { WatchlistItem, WatchlistView } from '#lib/api/types.js';
 	import Button from '#lib/components/Button.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
@@ -19,20 +18,16 @@
 	import WatchlistMore from '#lib/components/WatchlistMore.svelte';
 	import WatchlistNote from '#lib/components/WatchlistNote.svelte';
 	import ListChooser from '#lib/components/ListChooser.svelte';
-	import { errorMessage } from '#lib/errors.js';
 	import { formatDay } from '#lib/format.js';
 	import { startDrag } from '#lib/grid-drag.js';
 	import { tmdbPercent } from '#lib/media.js';
 	import { searchOverlay } from '#lib/search-overlay.svelte.js';
-	import { toast } from '#lib/toast.svelte.js';
-	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
+	import { WatchlistOrder } from '#lib/watchlist-reorder.svelte.js';
+	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import {
 		moveItem,
-		moveTarget,
 		orderLabel,
 		reconcileWatchlistPage,
-		restoreOrder,
-		sameOrder,
 		sortLabel,
 		watchlistViewQuery
 	} from '#lib/watchlist-view.js';
@@ -52,14 +47,37 @@
 	});
 	let items = $derived(accepted.items);
 	let offset = $derived(accepted.next_offset);
-	let busy = $state(false);
-	let problem = $state('');
 	let heading = $state<HTMLElement>();
-	let version = 0;
 	const watchlist = useWatchlist();
 	const uid = $props.id();
 	// Cards slide into place and fade out as they go; not with reduced motion.
 	const motion = $derived(prefersReducedMotion.current ? 0 : 220);
+	// Loading more and Reorder, against the items and offset above.
+	const order = new WatchlistOrder({
+		get items() {
+			return items;
+		},
+		set items(next) {
+			items = next;
+		},
+		get offset() {
+			return offset;
+		},
+		set offset(next) {
+			offset = next;
+		},
+		get loaded() {
+			return data.watchlist;
+		},
+		get view() {
+			return view;
+		},
+		get generation() {
+			return watchlist.generation;
+		},
+		seed: (fresh, requestedAt) => watchlist.seed(fresh, requestedAt),
+		focusHandle
+	});
 
 	$effect(() => {
 		const loaded = data.watchlist.items;
@@ -67,58 +85,47 @@
 		untrack(() => watchlist.seed(loaded, requestedAt));
 	});
 
-	// A new view (sort, direction) or a reload ends reordering.
+	/** The pointer drag in progress: ends it without saving. */
+	let stopDrag: (() => void) | null = null;
+	function endDrag() {
+		stopDrag?.();
+		stopDrag = null;
+		dragging = null;
+	}
+
+	// A new view (sort, direction) or a reload ends reordering and any drag.
 	$effect(() => {
 		void data.view;
 		untrack(() => {
-			reordering = false;
-			grabbed = null;
+			order.reset();
+			endDrag();
 		});
 	});
 
+	// Leaving the page mid-drag drops nothing (and leaves no copy behind).
+	$effect(() => () => endDrag());
+
 	// The sort goes into the URL, replacing the entry, so reload and Back keep it.
 	function setView(next: WatchlistView) {
-		announce(`Sorted by ${sortLabel(next.sort).toLowerCase()}, ${orderLabel(next).toLowerCase()}.`);
+		if (order.preparing) return;
+		order.announce(
+			`Sorted by ${sortLabel(next.sort).toLowerCase()}, ${orderLabel(next).toLowerCase()}.`
+		);
 		const query = watchlistViewQuery(next);
 		const target = query ? resolve(`/(app)/watchlist?${query}`) : resolve('/(app)/watchlist');
 		void goto(target, { replace: true, reset: false });
 	}
 
-	/** The next page in the current view; null when the list changed meanwhile. */
-	async function fetchPage(limit: number): Promise<WatchlistItem[] | null> {
-		if (offset === null) return [];
-		const started = version;
-		const account = watchlist.generation;
-		const requestedAt = watchlistRevision();
-		const next = await watchlistPage(offset, limit, undefined, view);
-		if (started !== version || account !== watchlist.generation) return null;
-		const seen = new Set(items.map((item) => item.id));
-		const fresh = next.items.filter((item) => !seen.has(item.id));
-		watchlist.seed(fresh, requestedAt);
-		items = [...items, ...fresh];
-		offset = next.next_offset;
-		return fresh;
-	}
-
 	async function more() {
-		if (offset === null || busy) return;
-		busy = true;
-		problem = '';
-		try {
-			const fresh = await fetchPage(50);
-			if (fresh?.length) {
-				await tick();
-				document.getElementById(`listed-${fresh[0].id}`)?.focus();
-			}
-		} catch (e) {
-			problem = errorMessage(e);
-		} finally {
-			busy = false;
+		const fresh = await order.more();
+		if (fresh?.length) {
+			await tick();
+			document.getElementById(`listed-${fresh[0].id}`)?.focus();
 		}
 	}
 
 	async function removed(item: WatchlistItem) {
-		version++;
+		order.listChanged();
 		const at = items.findIndex((i) => i.id === item.id);
 		const next = items[at + 1] ?? items[at - 1];
 		items = items.filter((i) => i.id !== item.id);
@@ -133,92 +140,19 @@
 		items = items.map((i) => (i.id === saved.id ? { ...i, notes: saved.notes } : i));
 	}
 
-	// Reordering (DESIGN.md, Watchlist): only in your order. It loads the
-	// rest of the list first, so every move is between known neighbours and
-	// the order can be kept here after a move instead of reloading pages.
-
-	let reordering = $state(false);
-	let preparing = $state(false);
-	let saving = $state(false);
 	/** The card being dragged with the pointer: the placeholder look. */
 	let dragging = $state<number | null>(null);
-	/** The card picked up with the keyboard, and the order before it moved. */
-	let grabbed = $state<{ id: number; original: WatchlistItem[] } | null>(null);
 	let grid = $state<HTMLUListElement>();
 	let reorderButton = $state<HTMLButtonElement>();
-	let announcement = $state('');
 	// Focus is being moved back to a handle after its card moved in the DOM.
 	let holdFocus = false;
-	const canReorder = $derived(view.sort === 'rank');
-
-	function announce(text: string) {
-		announcement = text;
-	}
-
-	function position(id: number) {
-		return `${items.findIndex((i) => i.id === id) + 1} of ${items.length}`;
-	}
-
-	async function toggleReorder() {
-		if (!canReorder || preparing) return;
-		if (reordering) {
-			await finishGrab(true);
-			reordering = false;
-			announce('Reorder off.');
-			return;
-		}
-		if (offset !== null) {
-			preparing = true;
-			problem = '';
-			const account = watchlist.generation;
-			try {
-				while (offset !== null && account === watchlist.generation) await fetchPage(100);
-			} catch (e) {
-				problem = `Couldn't load the whole list to reorder it. ${errorMessage(e)}`;
-				return;
-			} finally {
-				preparing = false;
-			}
-			if (account !== watchlist.generation) return;
-		}
-		reordering = true;
-		announce(`Reorder on, ${items.length} titles. Focus a handle and use the arrow keys.`);
-	}
-
-	/** Back to the order before the move, without titles removed since. */
-	function restore(original: WatchlistItem[]) {
-		items = restoreOrder(original, items);
-	}
-
-	/** One request for one move; on failure the order goes back and a toast says why. */
-	async function save(id: number, original: WatchlistItem[]) {
-		const at = items.findIndex((i) => i.id === id);
-		if (at < 0) return;
-		const moved = items[at];
-		if (sameOrder(restoreOrder(original, items), items)) {
-			announce(`${moved.title} stays at position ${position(id)}.`);
-			return;
-		}
-		const before = moveTarget(items, at, view.order === 'desc');
-		const account = watchlist.generation;
-		saving = true;
-		try {
-			await moveWatchlistItem(moved, before);
-			if (account === watchlist.generation)
-				announce(`Moved ${moved.title} to position ${position(id)}.`);
-		} catch (e) {
-			if (account !== watchlist.generation) return;
-			restore(original);
-			toast.error(`Couldn't move ${moved.title}, so it's back where it was. ${errorMessage(e)}`);
-		} finally {
-			saving = false;
-		}
-	}
 
 	function dragFrom(event: PointerEvent, item: WatchlistItem) {
-		if (saving || grabbed || !grid) return;
+		if (!grid || !order.beginPointer()) return;
 		const original = items;
-		startDrag(event, item.id, {
+		const stamp = order.stamp();
+		endDrag();
+		stopDrag = startDrag(event, item.id, {
 			grid,
 			indexOf: (id) => items.findIndex((i) => i.id === id),
 			move: (id, to) => {
@@ -227,13 +161,14 @@
 			},
 			start: (id) => (dragging = id),
 			drop: (id) => {
+				stopDrag = null;
 				dragging = null;
-				void save(id, original);
+				void order.save(id, original, stamp);
 			},
 			cancel: (id) => {
+				stopDrag = null;
 				dragging = null;
-				restore(original);
-				announce(`Move cancelled. ${item.title} is back at position ${position(id)}.`);
+				void order.cancelMove(id, original, stamp);
 			}
 		});
 	}
@@ -245,82 +180,14 @@
 		holdFocus = false;
 	}
 
-	async function finishGrab(commit: boolean) {
-		const held = grabbed;
-		if (!held) return;
-		grabbed = null;
-		if (commit) {
-			await save(held.id, held.original);
-			return;
-		}
-		restore(held.original);
-		const item = items.find((i) => i.id === held.id);
-		await focusHandle(held.id);
-		if (item) announce(`Move cancelled. ${item.title} is back at position ${position(item.id)}.`);
-	}
-
-	// The handle's keys: arrows move it one place (Home and End to the
-	// ends), Enter or Space drops it (saving), Escape puts it back. Moving
-	// focus away also drops it.
-	async function handleKey(event: KeyboardEvent, item: WatchlistItem) {
-		const at = items.findIndex((i) => i.id === item.id);
-		let to: number;
-		switch (event.key) {
-			case 'ArrowUp':
-			case 'ArrowLeft':
-				to = at - 1;
-				break;
-			case 'ArrowDown':
-			case 'ArrowRight':
-				to = at + 1;
-				break;
-			case 'Home':
-				to = 0;
-				break;
-			case 'End':
-				to = items.length - 1;
-				break;
-			case 'Enter':
-			case ' ':
-				event.preventDefault();
-				if (saving) return;
-				if (grabbed?.id === item.id) await finishGrab(true);
-				else {
-					await finishGrab(true);
-					grabbed = { id: item.id, original: items };
-					announce(
-						`${item.title} picked up, position ${position(item.id)}. Arrow keys move it, Enter drops it, Escape cancels.`
-					);
-				}
-				return;
-			case 'Escape':
-				if (grabbed?.id !== item.id) return;
-				event.preventDefault();
-				event.stopPropagation();
-				await finishGrab(false);
-				return;
-			default:
-				return;
-		}
-		event.preventDefault();
-		if (saving || at < 0) return;
-		if (grabbed && grabbed.id !== item.id) await finishGrab(true);
-		grabbed ??= { id: item.id, original: items };
-		to = Math.max(0, Math.min(to, items.length - 1));
-		if (to === at) return;
-		items = moveItem(items, at, to);
-		await focusHandle(item.id);
-		announce(`${item.title}, position ${position(item.id)}. Enter drops it, Escape cancels.`);
-	}
-
 	function handleBlur(item: WatchlistItem) {
-		if (!holdFocus && grabbed?.id === item.id) void finishGrab(true);
+		if (!holdFocus && order.grabbed?.id === item.id) void order.finishGrab(true);
 	}
 </script>
 
 <svelte:head><title>Watchlist · watcht</title></svelte:head>
 
-<WatchlistToolbar {view} onview={setView} />
+<WatchlistToolbar {view} onview={setView} disabled={order.preparing} />
 <div class="flex flex-wrap items-center justify-between gap-4 py-4">
 	<div>
 		<h1 bind:this={heading} tabindex="-1" class="text-2xl font-bold text-ink">Watchlist</h1>
@@ -329,22 +196,22 @@
 		<button
 			bind:this={reorderButton}
 			type="button"
-			aria-pressed={reordering}
-			aria-disabled={!canReorder || preparing || undefined}
-			aria-busy={preparing || undefined}
-			aria-describedby={canReorder ? undefined : `${uid}-reorder-off`}
-			onclick={toggleReorder}
+			aria-pressed={order.reordering}
+			aria-disabled={!order.canReorder || order.preparing || undefined}
+			aria-busy={order.preparing || undefined}
+			aria-describedby={order.canReorder ? undefined : `${uid}-reorder-off`}
+			onclick={() => order.toggleReorder()}
 			class={[
 				'inline-flex h-8 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors',
-				!canReorder
+				!order.canReorder
 					? 'cursor-not-allowed border-line text-muted opacity-60'
-					: reordering
+					: order.reordering
 						? 'border-accent bg-accent/15 text-ink'
 						: 'border-line text-ink hover:border-line-strong hover:bg-canvas',
-				preparing && 'cursor-wait'
+				order.preparing && 'cursor-wait'
 			]}
 		>
-			{#if preparing}
+			{#if order.preparing}
 				<span
 					aria-hidden="true"
 					class="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
@@ -370,9 +237,9 @@
 		<span id="{uid}-reorder-off" hidden>Sort by your order to reorder.</span>
 		<Tooltip
 			anchor={reorderButton}
-			text={!canReorder
+			text={!order.canReorder
 				? 'Sort by Your order to reorder'
-				: reordering
+				: order.reordering
 					? 'Stop reordering'
 					: 'Drag titles into your order'}
 		/>
@@ -386,17 +253,17 @@
 	id="{uid}-how"
 	class={[
 		'rounded-sm px-4 py-3 text-sm',
-		reordering ? 'bg-accent/15 text-ink' : 'bg-raised text-muted'
+		order.reordering ? 'bg-accent/15 text-ink' : 'bg-raised text-muted'
 	]}
 >
-	{#if reordering}
+	{#if order.reordering}
 		Drag a title by its handle to move it, or focus a handle and use the arrow keys (Enter drops it,
 		Escape cancels). Each move saves as you drop it.
 	{:else}
 		Movies and shows you plan to watch, in your order.
 	{/if}
 </p>
-<p role="status" class="sr-only">{announcement}</p>
+<p role="status" class="sr-only">{order.announcement}</p>
 
 {#if items.length === 0 && offset === null}
 	<div class="mt-6 flex max-w-2xl flex-col items-start gap-3">
@@ -410,7 +277,7 @@
 {:else}
 	<ul
 		bind:this={grid}
-		aria-busy={saving || undefined}
+		aria-busy={order.saving || undefined}
 		class="relative mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-4 sm:gap-y-6"
 	>
 		{#each items as item (item.id)}
@@ -424,7 +291,7 @@
 					'relative rounded-sm',
 					dragging === item.id &&
 						'opacity-35 outline-2 outline-offset-4 outline-accent outline-dashed',
-					grabbed?.id === item.id && 'outline-2 outline-offset-4 outline-accent'
+					order.grabbed?.id === item.id && 'outline-2 outline-offset-4 outline-accent'
 				]}
 			>
 				<PosterCard
@@ -493,16 +360,20 @@
 					>
 						<span class="sr-only">Your note: </span>{item.notes}
 					</p>{/if}
-				{#if reordering}
+				{#if order.reordering}
+					{@const held = order.grabbed?.id === item.id}
 					<!-- The drag handle, over the poster's top-left corner (the ⋯ is top-right on phones). -->
 					<button
 						id="handle-{item.id}"
 						type="button"
-						aria-label="Move {item.title}, position {position(item.id)}"
-						aria-describedby="{uid}-how"
-						data-grabbed={grabbed?.id === item.id || undefined}
+						aria-label={held
+							? `Move ${item.title}`
+							: `Move ${item.title}, position ${order.position(item.id)}`}
+						aria-describedby={held ? undefined : `${uid}-how`}
+						aria-pressed={held}
+						data-grabbed={held || undefined}
 						onpointerdown={(e) => dragFrom(e, item)}
-						onkeydown={(e) => handleKey(e, item)}
+						onkeydown={(e) => order.handleKey(e, item)}
 						onblur={() => handleBlur(item)}
 						class="absolute top-1.5 left-1.5 z-20 grid size-10 cursor-grab touch-none place-items-center rounded-md border border-white/20 bg-screen/80 text-on-screen backdrop-blur-sm hover:bg-screen focus-visible:outline-on-screen-accent active:cursor-grabbing data-grabbed:border-accent data-grabbed:bg-accent data-grabbed:text-on-accent sm:size-9"
 					>
@@ -525,10 +396,10 @@
 {/if}
 
 <div class="mt-6 flex flex-col items-start gap-3">
-	<Notice tone="error" message={problem} />
+	<Notice tone="error" message={order.problem} />
 	{#if offset !== null}
-		<Button variant="quiet" {busy} onclick={more}
-			>{busy ? 'Loading…' : problem ? 'Try again' : 'Load more'}</Button
+		<Button variant="quiet" busy={order.busy} onclick={more}
+			>{order.busy ? 'Loading…' : order.problem ? 'Try again' : 'Load more'}</Button
 		>
 	{/if}
 </div>
