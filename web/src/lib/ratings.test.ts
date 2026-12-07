@@ -110,4 +110,42 @@ describe('shared ratings state', () => {
 		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], ratingsRevision());
 		expect(store.entry('movie', 603).rating).toBeUndefined();
 	});
+
+	it('lets a list requested after a read began settle that read, and drops its late answer', async () => {
+		let finish!: (value: Rating) => void;
+		vi.mocked(getRating).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+		let saved!: (value: Rating) => void;
+		vi.mocked(setRating).mockReturnValueOnce(new Promise((resolve) => (saved = resolve)));
+		const store = createRatingState();
+		store.setOwner(1);
+		const loading = store.load('movie', 603);
+		expect(store.entry('movie', 603).busy).toBe(true);
+		// The list is requested after the read was sent: it's newer.
+		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], ratingsRevision());
+		expect(store.entry('movie', 603)).toMatchObject({ rating, busy: false });
+		// A save may start at once, and the old read finishing doesn't end it.
+		const saving = store.save('movie', 603, 9);
+		expect(store.entry('movie', 603).busy).toBe(true);
+		finish({ value: 2, rated_at: '2026-01-01T10:00:00Z' });
+		await loading;
+		expect(store.entry('movie', 603)).toMatchObject({ rating, busy: true });
+		saved({ value: 9, rated_at: '2026-12-07T10:00:00Z' });
+		expect(await saving).toBe(true);
+		expect(store.entry('movie', 603)).toMatchObject({ rating: { value: 9 }, busy: false });
+		expect(getRating).toHaveBeenCalledOnce();
+	});
+
+	it('leaves a read sent after the list was requested to answer', async () => {
+		let finish!: (value: Rating) => void;
+		vi.mocked(getRating).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+		const store = createRatingState();
+		store.setOwner(1);
+		const requestedAt = ratingsRevision();
+		const loading = store.load('movie', 603);
+		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], requestedAt);
+		expect(store.entry('movie', 603)).toMatchObject({ rating: undefined, busy: true });
+		finish({ value: 3, rated_at: '2026-12-05T10:00:00Z' });
+		await loading;
+		expect(store.entry('movie', 603)).toMatchObject({ rating: { value: 3 }, busy: false });
+	});
 });

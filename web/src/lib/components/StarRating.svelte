@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isRatingValue, ratingSpoken, ratingValues } from '#lib/rating-scale.js';
-	import { starAt, starKey } from '#lib/star-rating.js';
+	import { starAt, starKey, starPress, starReleaseInside, starValueNow } from '#lib/star-rating.js';
 
 	interface Props {
 		/** The saved score, 1 to 10; null when not rated. */
@@ -43,9 +43,13 @@
 
 	const id = $props.id();
 	let slider = $state<HTMLElement>();
-	// A touch or pen drag in progress: the score follows the finger and is
-	// saved when it lifts.
+	// A press in progress (the pointer is captured until it lifts): the
+	// score follows it, and what the release does (starPress) was decided
+	// when it went down.
 	let pressed = false;
+	let press: 'commit' | 'preview' = 'preview';
+	// The pointer that has moved over the stars since it last left them.
+	let movedOver: number | null = null;
 
 	const shown = $derived(preview ?? value ?? 0);
 	const pending = $derived(preview !== null && preview !== value);
@@ -68,6 +72,7 @@
 	}
 
 	function onpointermove(event: PointerEvent) {
+		if (!pressed) movedOver = event.pointerId;
 		if (busy || disabled) return;
 		// A mouse previews on hover; touch and pen only while pressed.
 		if (event.pointerType === 'mouse' || pressed) preview = valueAt(event.clientX);
@@ -76,20 +81,33 @@
 	function onpointerdown(event: PointerEvent) {
 		if (busy || disabled || event.button !== 0) return;
 		pressed = true;
+		press = starPress(event.pointerType, movedOver === event.pointerId);
 		preview = valueAt(event.clientX);
-		if (event.pointerType !== 'mouse') slider?.setPointerCapture?.(event.pointerId);
+		// Every pointer type, so a release off the stars still ends the press here.
+		slider?.setPointerCapture?.(event.pointerId);
 	}
 
 	function onpointerup(event: PointerEvent) {
 		if (!pressed) return;
 		pressed = false;
 		if (busy || disabled) return;
+		if (!slider || !starReleaseInside(event.clientY, slider.getBoundingClientRect())) {
+			// Released above or below the stars: nothing picked.
+			preview = null;
+			return;
+		}
 		const picked = valueAt(event.clientX);
+		if (press === 'preview') {
+			// Shown, not saved: Enter, or a click after moving the pointer, saves it.
+			preview = picked;
+			return;
+		}
 		preview = event.pointerType === 'mouse' ? picked : null;
 		oncommit(picked);
 	}
 
 	function onpointerleave(event: PointerEvent) {
+		if (movedOver === event.pointerId) movedOver = null;
 		if (event.pointerType === 'mouse' && !pressed) preview = null;
 	}
 
@@ -147,7 +165,7 @@
 	aria-label={label}
 	aria-valuemin={1}
 	aria-valuemax={10}
-	aria-valuenow={shown || undefined}
+	aria-valuenow={starValueNow(shown)}
 	aria-valuetext={valueText}
 	aria-describedby={[`${id}-how`, describedby].filter(Boolean).join(' ')}
 	aria-disabled={disabled || undefined}

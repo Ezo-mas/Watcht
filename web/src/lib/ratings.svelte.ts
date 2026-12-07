@@ -9,10 +9,12 @@ interface Entry {
 	loadError: string;
 	/** The clock value of this title's last answer; list snapshots requested before it are stale. */
 	stamp: number;
+	/** The clock value when the read in flight was sent; 0 when none is. */
+	reading: number;
 }
 
 const context = Symbol('ratings');
-const empty: Entry = { rating: undefined, busy: false, loadError: '', stamp: 0 };
+const empty: Entry = { rating: undefined, busy: false, loadError: '', stamp: 0, reading: 0 };
 // One request-order clock. Page loads read it before fetching, outside the layout's context.
 let clock = 0;
 export function ratingsRevision() {
@@ -64,18 +66,25 @@ export function createRatingState() {
 			const entry = ensure(kind, id);
 			if (entry.busy) return;
 			const account = generation;
+			// Ticked as it's sent, so a list requested later is known to be newer.
+			const mine = ++clock;
 			entry.busy = true;
+			entry.reading = mine;
 			entry.loadError = '';
 			try {
 				const rating = await getRating(kind, id);
-				if (account === generation) {
+				// Not if a newer list settled this title meanwhile (seed).
+				if (account === generation && entry.reading === mine) {
 					entry.rating = rating;
 					entry.stamp = ++clock;
 				}
 			} catch (e) {
-				if (account === generation) entry.loadError = errorMessage(e);
+				if (account === generation && entry.reading === mine) entry.loadError = errorMessage(e);
 			} finally {
-				entry.busy = false;
+				if (entry.reading === mine) {
+					entry.busy = false;
+					entry.reading = 0;
+				}
 			}
 		},
 		async save(kind: RatingKind, id: number, value: number | null) {
@@ -101,13 +110,19 @@ export function createRatingState() {
 		 * Fills ratings from a list page (the Ratings page), so its cards
 		 * don't each ask again. `requestedAt` is ratingsRevision() read
 		 * before the page was requested: a title read or changed since then
-		 * keeps its newer answer, and one being saved is left alone.
+		 * keeps its newer answer, and one being saved is left alone. A read
+		 * sent before the list was requested is older than the list: the
+		 * list settles the title and that read's answer is dropped.
 		 */
 		seed(items: RatedTitle[], requestedAt: number, account = generation) {
 			if (owner == null || account !== generation) return;
 			for (const item of items) {
 				const entry = ensure(item.kind, item.tmdb_id);
-				if (entry.busy || entry.stamp > requestedAt) continue;
+				if (entry.stamp > requestedAt) continue;
+				// Busy without a read is a save; a read sent after the list was requested is newer.
+				if (entry.busy && !(entry.reading > 0 && entry.reading <= requestedAt)) continue;
+				entry.busy = false;
+				entry.reading = 0;
 				entry.rating = { value: item.value, rated_at: item.rated_at };
 				entry.loadError = '';
 				entry.stamp = ++clock;

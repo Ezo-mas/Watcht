@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import StarRating from './components/StarRating.svelte';
 import { ratingSpoken, ratingWord, ratingWords } from './rating-scale';
-import { starAt, starKey } from './star-rating';
+import { starAt, starKey, starPress, starReleaseInside, starValueNow } from './star-rating';
 
 const unrated = { value: null, preview: null };
 
@@ -129,7 +129,8 @@ describe('StarRating', () => {
 	it('says "Not rated" with no value, and mentions Delete only with a saved score', () => {
 		const none = render(StarRating, { props: { ...base, value: null, onremove: () => {} } }).body;
 		expect(slider(none)).toContain('aria-valuetext="Not rated"');
-		expect(slider(none)).not.toContain('aria-valuenow');
+		// ARIA 1.2 requires a value within 1–10: the minimum, read out as "Not rated".
+		expect(slider(none)).toContain('aria-valuenow="1"');
 		expect(count(none, 'fill-none')).toBe(10);
 		const rated = render(StarRating, { props: { ...base, value: 6, onremove: () => {} } }).body;
 		expect(rated).toContain('Delete removes it');
@@ -162,5 +163,37 @@ describe('StarRating', () => {
 		const busy = slider(render(StarRating, { props: { ...base, value: 4, busy: true } }).body);
 		expect(busy).toContain('aria-busy="true"');
 		expect(busy).toContain('tabindex="0"');
+	});
+});
+
+describe('star rating pointer rules', () => {
+	it('saves a touch or pen tap at once', () => {
+		expect(starPress('touch', false)).toBe('commit');
+		expect(starPress('pen', false)).toBe('commit');
+	});
+
+	it('saves a mouse click only after the pointer moved over the stars', () => {
+		expect(starPress('mouse', true)).toBe('commit');
+		// A screen reader's synthesized click, at the centre without moving there: a preview.
+		expect(starPress('mouse', false)).toBe('preview');
+		expect(starPress('', false)).toBe('preview');
+		expect(starPress('', true)).toBe('commit');
+	});
+
+	it('drops a release above or below the stars, and clamps one beside them', () => {
+		const box = { top: 100, height: 40 };
+		expect(starReleaseInside(100, box)).toBe(true);
+		expect(starReleaseInside(140, box)).toBe(true);
+		expect(starReleaseInside(99, box)).toBe(false);
+		expect(starReleaseInside(141, box)).toBe(false);
+		// Left and right of the line are inside vertically; starAt clamps them to 1 and 10.
+		expect(starAt(-50, { left: 0, width: 200 })).toBe(1);
+		expect(starAt(500, { left: 0, width: 200 })).toBe(10);
+	});
+
+	it('always gives the slider a value within 1–10', () => {
+		expect(starValueNow(0)).toBe(1);
+		expect(starValueNow(7)).toBe(7);
+		expect(starValueNow(10)).toBe(10);
 	});
 });

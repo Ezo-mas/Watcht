@@ -75,3 +75,33 @@ export function starAt(clientX: number, box: { left: number; width: number }): n
 	if (box.width <= 0) return 1;
 	return clamp(Math.ceil(((clientX - box.left) / box.width) * 10));
 }
+
+/**
+ * The slider's aria-valuenow. ARIA 1.2 requires one within min and max
+ * (1–10); with no score shown it's the minimum, where the first right
+ * arrow lands, and aria-valuetext says "Not rated" instead of the number.
+ */
+export function starValueNow(shown: number): number {
+	return clamp(shown || 1);
+}
+
+/**
+ * What a press on the stars may do. A touch or pen tap saves (they have
+ * no hover to show intent first, and a tap is how a phone rates). A mouse,
+ * or a pointer of unknown type, saves only after it has moved over the
+ * stars: a screen reader's synthesized click lands at the centre without
+ * moving there, and must not save a 5 or 6 nobody chose. Without that
+ * movement the press only previews, like the arrow keys.
+ */
+export function starPress(pointerType: string, movedOver: boolean): 'commit' | 'preview' {
+	return pointerType === 'touch' || pointerType === 'pen' || movedOver ? 'commit' : 'preview';
+}
+
+/**
+ * Whether a release counts: on the line of stars, or beside it (left and
+ * right clamp to 1 and 10, as a slider's ends do). Released above or
+ * below it, the pick is dropped.
+ */
+export function starReleaseInside(clientY: number, box: { top: number; height: number }): boolean {
+	return clientY >= box.top && clientY <= box.top + box.height;
+}
