@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import AppFooter from '#lib/components/AppFooter.svelte';
 	import Kbd from '#lib/components/Kbd.svelte';
 	import SearchOverlay from '#lib/components/SearchOverlay.svelte';
@@ -17,6 +17,13 @@
 	const watchlist = provideWatchlist();
 	const ratings = provideRatings();
 	const user = $derived(data.session.user);
+	// Own the shared state before any page renders: pages seed it while they
+	// render, and a first setOwner from an effect (which runs after the
+	// children) would wipe or refuse those seeds on a full page load.
+	untrack(() => {
+		watchlist.setOwner(user?.id ?? null);
+		ratings.setOwner(user?.id ?? null);
+	});
 	$effect(() => watchlist.setOwner(user?.id ?? null));
 	$effect(() => ratings.setOwner(user?.id ?? null));
 	onDestroy(() => ratings.setOwner(null));
