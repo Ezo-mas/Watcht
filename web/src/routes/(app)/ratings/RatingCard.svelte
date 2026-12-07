@@ -27,9 +27,12 @@
 	// An episode TMDB no longer lists opens its show (and is rated from the bar).
 	const opensShow = $derived(item.kind === 'episode' && !item.episode_linkable);
 	const name = $derived(item.kind === 'episode' ? `${context} · ${label}` : label);
-	// A change made from the bar shows at once; the list reloads behind it.
+	// A change made from the bar shows at once. Unknown (undefined) falls
+	// back to the list's score; removed (null) says so until the card goes.
 	const live = $derived(ratings.entry(item.kind, item.tmdb_id).rating);
-	const yours = $derived(live ?? { value: item.value, rated_at: item.rated_at });
+	const yours = $derived(
+		live === undefined ? { value: item.value, rated_at: item.rated_at } : live
+	);
 	const tmdb = $derived(item.tmdb_vote_average > 0 ? item.tmdb_vote_average.toFixed(1) : '');
 
 	const href = $derived.by(() => {
@@ -70,28 +73,34 @@
 	{#if opensShow}
 		<span class="mt-0.5 block text-xs text-muted">Episode unavailable · Opens show</span>
 	{/if}
-	<span data-yours class="mt-1.5 flex items-baseline justify-center gap-1.5 whitespace-nowrap">
-		<span class="sr-only">Your rating: {ratingSpoken(yours.value)}.</span>
-		<svg
-			aria-hidden="true"
-			viewBox="0 0 16 16"
-			class="size-3.5 shrink-0 self-center fill-rated text-rated"
-			stroke="currentColor"
-			stroke-width="1.3"
-			stroke-linejoin="round"
-			><path
-				d="M8 1.5 10 5.6l4.5.7-3.25 3.15.77 4.45L8 11.8l-4.02 2.1.77-4.45L1.5 6.3 6 5.6z"
-			/></svg
-		>
-		<span aria-hidden="true" class="text-sm font-bold text-ink tabular-nums">{yours.value}</span>
-		<span aria-hidden="true" class="truncate text-xs text-muted">{ratingWord(yours.value)}</span>
-	</span>
+	{#if yours === null}
+		<span data-yours class="mt-1.5 block text-sm text-muted">Rating removed</span>
+	{:else}
+		<span data-yours class="mt-1.5 flex items-baseline justify-center gap-1.5 whitespace-nowrap">
+			<span class="sr-only">Your rating: {ratingSpoken(yours.value)}.</span>
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 16 16"
+				class="size-3.5 shrink-0 self-center fill-rated text-rated"
+				stroke="currentColor"
+				stroke-width="1.3"
+				stroke-linejoin="round"
+				><path
+					d="M8 1.5 10 5.6l4.5.7-3.25 3.15.77 4.45L8 11.8l-4.02 2.1.77-4.45L1.5 6.3 6 5.6z"
+				/></svg
+			>
+			<span aria-hidden="true" class="text-sm font-bold text-ink tabular-nums">{yours.value}</span>
+			<span aria-hidden="true" class="truncate text-xs text-muted">{ratingWord(yours.value)}</span>
+		</span>
+	{/if}
 	<span
 		class="mt-0.5 flex items-center justify-center gap-2.5 text-xs whitespace-nowrap text-muted tabular-nums"
 	>
-		<time datetime={yours.rated_at}
-			><span class="sr-only">Rated&nbsp;</span>{formatDate(yours.rated_at)}</time
-		>
+		{#if yours}
+			<time datetime={yours.rated_at}
+				><span class="sr-only">Rated&nbsp;</span>{formatDate(yours.rated_at)}</time
+			>
+		{/if}
 		{#if tmdb}
 			<span class="flex items-center gap-1">
 				<SourceMark site="tmdb" />

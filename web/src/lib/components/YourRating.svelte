@@ -4,6 +4,7 @@
 	import { errorMessage } from '#lib/errors.js';
 	import { formatDate } from '#lib/format.js';
 	import { ratingWord } from '#lib/rating-scale.js';
+	import { ratingChanged, ratingsListHere } from '#lib/ratings-list.svelte.js';
 	import { useRatings, type RatingTarget } from '#lib/ratings.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import InlineConfirm from './InlineConfirm.svelte';
@@ -24,6 +25,8 @@
 
 	let { kind, tmdbId, title, variant = 'band', ondone }: Props = $props();
 	const ratings = useRatings();
+	// On the Ratings page, a change patches its list instead of reloading it.
+	const list = ratingsListHere();
 	const entry = $derived(ratings.entry(kind, tmdbId));
 	const id = $props.id();
 	const ready = $derived(entry.rating !== undefined && !entry.loadError);
@@ -113,7 +116,8 @@
 				? `Removed your rating for ${target.title}.`
 				: `Rated ${target.title} ${value}/10.`
 		);
-		await invalidate('app:ratings');
+		const now = value === null ? null : (ratings.entry(target.kind, target.tmdbId).rating ?? null);
+		await ratingChanged(list, target.kind, target.tmdbId, now, () => invalidate('app:ratings'));
 	}
 </script>
 

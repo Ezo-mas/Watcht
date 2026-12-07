@@ -13,6 +13,7 @@
 		ratingSortLabel,
 		ratingSorts,
 		ratingsSearchMax,
+		searchDebounce,
 		toggled,
 		type RatingsView
 	} from '#lib/ratings-view.js';
@@ -39,25 +40,25 @@
 	const grouped = $derived(groupsByMonth(view));
 
 	// The title filter: typed text goes into the URL 300 ms after typing
-	// stops. Text coming back from the URL (Back, a reload) replaces it.
+	// stops, on top of the view as it is then (the page passes the view last
+	// asked for), so a filter clicked meanwhile stays. Text coming back from
+	// the URL (Back, a reload) replaces it.
 	let text = $state('');
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	const search = searchDebounce(
+		() => view,
+		(next) => onview(next)
+	);
 	$effect(() => {
 		const q = view.q;
 		// Not while typing: the URL is about to catch up with the field.
 		untrack(() => {
-			if (timer === undefined && q !== text.trim()) text = q;
+			if (!search.pending && q !== text.trim()) text = q;
 		});
 	});
-	$effect(() => () => clearTimeout(timer));
+	$effect(() => () => search.cancel());
 
 	function typed() {
-		clearTimeout(timer);
-		timer = setTimeout(() => {
-			timer = undefined;
-			const q = text.trim().slice(0, ratingsSearchMax);
-			if (q !== view.q) onview({ ...view, q });
-		}, 300);
+		search.typed(text);
 	}
 
 	function choose(sort: RatingSort) {

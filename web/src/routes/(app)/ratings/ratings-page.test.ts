@@ -93,6 +93,19 @@ describe('a card on the Ratings page', () => {
 		expect(caption(card(movie))).toBe('The Matrix Movie 3 Bad 7 Dec 2026 TMDB 8.3');
 	});
 
+	it("shows the list's score while the shared state doesn't know the title yet", () => {
+		fake.entry.rating = undefined;
+		expect(caption(card(movie))).toBe('The Matrix Movie 8 Great 1 Dec 2026 TMDB 8.3');
+	});
+
+	it('says the rating was removed instead of showing the old score', () => {
+		fake.entry.rating = null;
+		const body = card(movie);
+		expect(caption(body)).toBe('The Matrix Movie Rating removed TMDB 8.3');
+		expect(body).not.toContain('Your rating: 8');
+		expect(body).not.toContain('<time');
+	});
+
 	it('names an episode with its show and code and opens its page by TMDB ID', () => {
 		const body = card(episode);
 		expect(caption(body)).toBe(

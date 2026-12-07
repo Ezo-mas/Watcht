@@ -157,9 +157,11 @@ export interface MonthGroup<T> {
 
 /**
  * Splits a list sorted by date rated into runs by month (in the browser's
- * time zone unless one is given), keeping its order.
+ * time zone unless one is given), keeping its order. A card re-rated on
+ * the page keeps its load-time date in `listed_at`, so it stays under its
+ * month (and keeps focus) until the next load.
  */
-export function byMonth<T extends { rated_at: string }>(
+export function byMonth<T extends { rated_at: string; listed_at?: string }>(
 	items: T[],
 	timeZone?: string,
 	locale = 'en-GB'
@@ -172,7 +174,7 @@ export function byMonth<T extends { rated_at: string }>(
 	const labelFormat = new Intl.DateTimeFormat(locale, { timeZone, year: 'numeric', month: 'long' });
 	const groups: MonthGroup<T>[] = [];
 	for (const item of items) {
-		const date = new Date(item.rated_at);
+		const date = new Date(item.listed_at ?? item.rated_at);
 		const valid = !Number.isNaN(date.getTime());
 		// Never drop a card: an unreadable date gets a heading of its own.
 		const key = valid ? keyFormat.format(date).slice(0, 7) : '';
@@ -182,4 +184,36 @@ export function byMonth<T extends { rated_at: string }>(
 			groups.push({ key, label: valid ? labelFormat.format(date) : 'Unknown date', items: [item] });
 	}
 	return groups;
+}
+
+/**
+ * The title filter's timer: typed text goes into the view `delay` ms after
+ * typing stops. It builds on the view as it is when it fires (`current`),
+ * not as it was when typing started, so a filter changed meanwhile is kept.
+ */
+export function searchDebounce(
+	current: () => RatingsView,
+	apply: (view: RatingsView) => void,
+	delay = 300
+) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	return {
+		/** Typed text is waiting to go into the view. */
+		get pending() {
+			return timer !== undefined;
+		},
+		typed(text: string) {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				timer = undefined;
+				const view = current();
+				const q = text.trim().slice(0, ratingsSearchMax);
+				if (q !== view.q) apply({ ...view, q });
+			}, delay);
+		},
+		cancel() {
+			clearTimeout(timer);
+			timer = undefined;
+		}
+	};
 }

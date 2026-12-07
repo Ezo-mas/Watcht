@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	byMonth,
 	defaultRatingsView,
@@ -11,6 +11,7 @@ import {
 	ratingsCount,
 	ratingSortLabel,
 	ratingsViewQuery,
+	searchDebounce,
 	toggled,
 	type RatingsView
 } from './ratings-view';
@@ -138,8 +139,54 @@ describe('month groups', () => {
 		expect(groups[0].items.map((i) => i.id)).toEqual([1, 2]);
 	});
 
+	it('keeps a card re-rated on the page under the month it was loaded in', () => {
+		const rerated = { id: 5, rated_at: '2027-01-05T10:00:00Z', listed_at: '2026-11-15T10:00:00Z' };
+		const groups = byMonth([items[0], items[1], rerated, items[2]], 'UTC');
+		expect(groups.map((g) => [g.key, g.items.map((i) => i.id)])).toEqual([
+			['2026-12', [1]],
+			['2026-11', [2, 5, 3]]
+		]);
+	});
+
 	it('keeps an item with an unreadable date under a heading of its own', () => {
 		const groups = byMonth([...items.slice(0, 1), { id: 9, rated_at: 'soon' }], 'UTC');
 		expect(groups.map((g) => g.label)).toEqual(['December 2026', 'Unknown date']);
+	});
+});
+
+describe('the title filter timer', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('builds on the view when it fires, keeping a filter clicked while typing', () => {
+		vi.useFakeTimers();
+		let view: RatingsView = parseRatingsView(new URLSearchParams());
+		const apply = vi.fn((next: RatingsView) => (view = next));
+		const search = searchDebounce(() => view, apply);
+		search.typed(' matrix ');
+		expect(search.pending).toBe(true);
+		// A kind clicked before the timer fires (the page's asked-for view).
+		view = { ...view, kinds: ['movie'] };
+		vi.advanceTimersByTime(299);
+		expect(apply).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+		expect(apply).toHaveBeenCalledExactlyOnceWith({ ...view, q: 'matrix' });
+		expect(view.kinds).toEqual(['movie']);
+		expect(search.pending).toBe(false);
+	});
+
+	it('waits for typing to stop, and asks nothing when the text is already the view', () => {
+		vi.useFakeTimers();
+		const view = { ...parseRatingsView(new URLSearchParams()), q: 'dune' };
+		const apply = vi.fn();
+		const search = searchDebounce(() => view, apply);
+		search.typed('du');
+		vi.advanceTimersByTime(200);
+		search.typed('dune ');
+		vi.advanceTimersByTime(300);
+		expect(apply).not.toHaveBeenCalled();
+		search.typed('x');
+		search.cancel();
+		vi.advanceTimersByTime(300);
+		expect(apply).not.toHaveBeenCalled();
 	});
 });
