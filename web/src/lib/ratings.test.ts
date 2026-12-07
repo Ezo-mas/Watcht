@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api/client';
 import { getRating, removeRating, setRating } from './api/ratings';
 import type { Rating } from './api/types';
-import { createRatingState } from './ratings.svelte';
+import { createRatingState, ratingsRevision } from './ratings.svelte';
 
 vi.mock('./api/ratings', () => ({ getRating: vi.fn(), removeRating: vi.fn(), setRating: vi.fn() }));
 
@@ -69,5 +69,45 @@ describe('shared ratings state', () => {
 		expect(store.entry('episode', 100)).toMatchObject({ rating, busy: false });
 		expect(await store.save('episode', 100, null)).toBe(true);
 		expect(store.entry('episode', 100)).toMatchObject({ rating: null, busy: false });
+	});
+	it('fills ratings from a list page without overwriting a newer answer or a save in flight', async () => {
+		vi.mocked(getRating).mockResolvedValue({ value: 3, rated_at: '2026-12-05T10:00:00Z' });
+		let finish!: (value: Rating) => void;
+		vi.mocked(setRating).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+		const store = createRatingState();
+		store.setOwner(1);
+		const requestedAt = ratingsRevision();
+		// Read after the list was requested: the list's older score must not win.
+		await store.load('movie', 603);
+		await store.load('show', 1396);
+		const saving = store.save('show', 1396, 9);
+		store.seed(
+			[
+				{ kind: 'movie', tmdb_id: 603, ...rating },
+				{ kind: 'show', tmdb_id: 1396, ...rating },
+				{ kind: 'episode', tmdb_id: 100, ...rating }
+			],
+			requestedAt
+		);
+		expect(store.entry('movie', 603).rating?.value).toBe(3);
+		expect(store.entry('episode', 100).rating).toEqual(rating);
+		finish({ value: 9, rated_at: '2026-12-07T10:00:00Z' });
+		await saving;
+		expect(store.entry('show', 1396).rating?.value).toBe(9);
+		// A list requested after those answers fills them in.
+		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], ratingsRevision());
+		expect(store.entry('movie', 603).rating).toEqual(rating);
+	});
+
+	it('ignores a list page from before an account switch, or with no one signed in', () => {
+		const store = createRatingState();
+		store.setOwner(1);
+		const account = store.generation;
+		store.setOwner(2);
+		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], ratingsRevision(), account);
+		expect(store.entry('movie', 603).rating).toBeUndefined();
+		store.setOwner(null);
+		store.seed([{ kind: 'movie', tmdb_id: 603, ...rating }], ratingsRevision());
+		expect(store.entry('movie', 603).rating).toBeUndefined();
 	});
 });

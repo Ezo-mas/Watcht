@@ -7,10 +7,25 @@ interface Entry {
 	rating: Rating | null | undefined;
 	busy: boolean;
 	loadError: string;
+	/** The clock value of this title's last answer; list snapshots requested before it are stale. */
+	stamp: number;
 }
 
 const context = Symbol('ratings');
-const empty: Entry = { rating: undefined, busy: false, loadError: '' };
+const empty: Entry = { rating: undefined, busy: false, loadError: '', stamp: 0 };
+// One request-order clock. Page loads read it before fetching, outside the layout's context.
+let clock = 0;
+export function ratingsRevision() {
+	return clock;
+}
+
+/** A rated title as the ratings list returns it, to fill the state without asking again. */
+export interface RatedTitle {
+	kind: RatingKind;
+	tmdb_id: number;
+	value: number;
+	rated_at: string;
+}
 
 export interface RatingTarget {
 	kind: RatingKind;
@@ -53,7 +68,10 @@ export function createRatingState() {
 			entry.loadError = '';
 			try {
 				const rating = await getRating(kind, id);
-				if (account === generation) entry.rating = rating;
+				if (account === generation) {
+					entry.rating = rating;
+					entry.stamp = ++clock;
+				}
 			} catch (e) {
 				if (account === generation) entry.loadError = errorMessage(e);
 			} finally {
@@ -72,9 +90,27 @@ export function createRatingState() {
 				else rating = await setRating(kind, id, value);
 				if (account !== generation) return false;
 				entry.rating = rating;
+				entry.loadError = '';
+				entry.stamp = ++clock;
 				return true;
 			} finally {
 				entry.busy = false;
+			}
+		},
+		/**
+		 * Fills ratings from a list page (the Ratings page), so its cards
+		 * don't each ask again. `requestedAt` is ratingsRevision() read
+		 * before the page was requested: a title read or changed since then
+		 * keeps its newer answer, and one being saved is left alone.
+		 */
+		seed(items: RatedTitle[], requestedAt: number, account = generation) {
+			if (owner == null || account !== generation) return;
+			for (const item of items) {
+				const entry = ensure(item.kind, item.tmdb_id);
+				if (entry.busy || entry.stamp > requestedAt) continue;
+				entry.rating = { value: item.value, rated_at: item.rated_at };
+				entry.loadError = '';
+				entry.stamp = ++clock;
 			}
 		}
 	};
