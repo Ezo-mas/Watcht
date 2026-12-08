@@ -11,18 +11,43 @@ const props = (reordering: boolean) => ({
 });
 
 describe('the watchlist Reorder controls', () => {
-	it('shows a green check to finish while reordering', () => {
+	it('shows one green Done button with a checkmark while reordering', () => {
 		const html = render(ReorderControls, { props: props(true) }).body;
-		const done = html.match(/<button[^>]*data-reorder-done[^>]*>/)?.[0] ?? '';
-		expect(done).toContain('aria-label="Done reordering"');
-		expect(done).toContain('bg-watched');
-		expect(done).toContain('text-surface');
-		expect(html).toContain('aria-pressed="true"');
+		expect(html.match(/<button\b/g)).toHaveLength(1);
+		expect(html).toMatch(/Done(<!--[^>]*-->)*\s*<\/button>/);
+		expect(html).toContain('aria-label="Done reordering"');
+		expect(html).toContain('border-on-watched-part');
+		expect(html).toContain('bg-watched-part');
+		expect(html).toContain('text-on-watched-part');
+		expect(html.match(/<svg\b/g)).toHaveLength(1);
+		expect(html).toContain('<svg aria-hidden="true"');
+		expect(html).toContain('d="m3 8 3 3 7-7"');
 	});
 
-	it('has no finish button when Reorder is off', () => {
+	it('shows only the Reorder button before it starts', () => {
 		const html = render(ReorderControls, { props: props(false) }).body;
-		expect(html).not.toContain('data-reorder-done');
-		expect(html).toContain('aria-pressed="false"');
+		expect(html.match(/<button\b/g)).toHaveLength(1);
+		expect(html).toMatch(/Reorder(<!--[^>]*-->)*\s*<\/button>/);
+		expect(html).not.toMatch(/Done\s*<\/button>/);
+		expect(html).toContain('d="M8 1.75v12.5');
+	});
+
+	it('describes why Reorder is unavailable in other sort orders', () => {
+		const html = render(ReorderControls, {
+			props: { ...props(false), canReorder: false }
+		}).body;
+		expect(html).toContain('aria-disabled="true"');
+		expect(html).toContain('aria-describedby=');
+		expect(html).toContain('Sort by your order to reorder.');
+	});
+
+	it('keeps Reorder disabled with a spinner while the rest of the list loads', () => {
+		const html = render(ReorderControls, {
+			props: { ...props(false), preparing: true }
+		}).body;
+		expect(html).toContain('aria-disabled="true"');
+		expect(html).toContain('aria-busy="true"');
+		expect(html).toContain('animate-spin');
+		expect(html).toMatch(/Reorder(<!--[^>]*-->)*\s*<\/button>/);
 	});
 });

@@ -82,9 +82,7 @@ export function startDrag(event: PointerEvent, id: number, hooks: DragHooks): ()
 		// on nothing over the next row), no duplicate ids, nothing to focus
 		// or read.
 		copy.removeAttribute('data-drag-id');
-		copy
-			.querySelectorAll('[popover], [data-card-link], [data-drag-hide], .sr-only')
-			.forEach((el) => el.remove());
+		copy.querySelectorAll('[popover], [data-card-link], .sr-only').forEach((el) => el.remove());
 		copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
 		copy.setAttribute('aria-hidden', 'true');
 		copy.inert = true;

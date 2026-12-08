@@ -38,8 +38,6 @@
 		onwatched?: () => void;
 		/** After the title leaves the watchlist from the list chooser. */
 		onunlisted?: () => void;
-		/** The badge's quick stars; off while the watchlist is being reordered. */
-		quick?: boolean;
 		/** More controls over the poster (the watchlist's note button). */
 		overlay?: Snippet;
 		/** The caption, inside the link. */
@@ -60,7 +58,6 @@
 		checkAction,
 		onwatched,
 		onunlisted,
-		quick = true,
 		overlay,
 		children
 	}: Props = $props();
@@ -88,8 +85,7 @@
 	{corner}
 	rating={{
 		target: rateTarget,
-		community: { value: title.community, source: 'TMDB' },
-		quick
+		community: { value: title.community, source: 'TMDB' }
 	}}
 	{overlay}
 >

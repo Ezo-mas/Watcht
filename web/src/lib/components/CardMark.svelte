@@ -2,7 +2,7 @@
 	import { markEpisode, markMovie, markShow } from '#lib/api/tracking.js';
 	import type { MarkWhen, RatingKind } from '#lib/api/types.js';
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
-	import { stripCheck } from '#lib/strip.js';
+	import { stripCheck, stripIcon } from '#lib/strip.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
 	import { releaseOption } from '#lib/when.js';
@@ -87,7 +87,7 @@
 			<svg
 				aria-hidden="true"
 				viewBox="0 0 16 16"
-				class="size-4"
+				class={stripIcon}
 				fill="none"
 				stroke="currentColor"
 				stroke-width="2"

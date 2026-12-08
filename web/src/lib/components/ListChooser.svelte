@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { WatchlistKind } from '#lib/api/types.js';
-	import { stripSquare } from '#lib/strip.js';
+	import { stripIcon, stripListHover, stripSquare } from '#lib/strip.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import { listSummary } from '#lib/watchlist-view.js';
 	import MenuPopover, { menuItem } from './MenuPopover.svelte';
@@ -52,18 +52,23 @@
 	aria-expanded={open}
 	aria-label="Add {title} to a list"
 	aria-describedby={compact ? `${id}-info` : undefined}
-	title={compact ? undefined : 'Add to list'}
 	class={compact
 		? [
 				stripSquare,
-				listed ? 'bg-listed text-on-listed' : 'text-on-screen-muted hover:text-on-screen'
+				'transition-colors',
+				listed
+					? 'bg-listed text-on-listed hover:bg-listed/85 aria-expanded:bg-listed/85'
+					: [
+							'text-on-screen-muted aria-expanded:bg-on-screen/15 aria-expanded:text-on-screen',
+							entry.ready && !entry.busy ? stripListHover : 'hover:text-on-screen'
+						]
 			]
 		: 'inline-flex h-10 w-full items-center gap-2.5 rounded-md border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-raised'}
 >
 	<svg
 		aria-hidden="true"
 		viewBox="0 0 16 16"
-		class="size-4 shrink-0"
+		class={compact ? stripIcon : 'size-4 shrink-0'}
 		fill="none"
 		stroke="currentColor"
 		stroke-width="1.8"
@@ -86,7 +91,7 @@
 				On <strong class="font-semibold">{summary.count}</strong>
 				{summary.count === 1 ? 'list' : 'lists'}<span class="sr-only">:</span>
 			</span>
-			<span class="mt-1 block border-t border-canvas/20 pt-1">
+			<span class="mt-1 block border-t border-on-tooltip/25 pt-1">
 				{#each lists as name, i (name)}<span class="block"
 						>{name}{#if i < lists.length - 1}<span class="sr-only">,</span>{/if}</span
 					>{/each}

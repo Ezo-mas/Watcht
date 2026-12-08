@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import type { WatchlistItem } from '#lib/api/types.js';
+import { formatDay } from '#lib/format.js';
 import { createWatchlistState } from '#lib/watchlist.svelte.js';
 import Page from './+page.svelte';
 
@@ -24,6 +25,22 @@ const item = {
 } as unknown as WatchlistItem;
 
 describe('the Watchlist page', () => {
+	it('shows the current sort and direction without adding a Watchlist search control', () => {
+		const state = createWatchlistState();
+		state.setOwner(1);
+		shared.state = state;
+		const data = {
+			watchlist: { items: [], next_offset: null },
+			watchlistRequestedAt: 0,
+			view: { sort: 'title', order: 'desc' }
+		};
+		const body = render(Page, { props: { data } as never }).body;
+		const sort = body.match(/<button[^>]*aria-label="Sort: Title"[^>]*>/)?.[0];
+		expect(sort).toContain('popovertarget=');
+		expect(body).toContain('aria-label="Z to A. Switch to a to z"');
+		expect(body).not.toMatch(/\bSearch\b/);
+	});
+
 	it("fills the shared state from its list while rendering, before the cards' buttons would ask", () => {
 		const state = createWatchlistState();
 		state.setOwner(1);
@@ -56,9 +73,9 @@ describe('the Watchlist page', () => {
 		expect(body).not.toContain('aria-label="More actions for The Matrix"');
 		expect(body).not.toContain('aria-label="Card actions for The Matrix"');
 		// The date stays in the caption.
-		expect(body).toContain('31 Mar 1999');
-		// The rating badge is in the corner; Reorder is off, so no finish button yet.
+		expect(body).toContain(formatDay('1999-03-31'));
+		// The rating badge is in the corner, and the reorder button starts in Reorder mode.
 		expect(body).toContain('aria-label="TMDB score 8.2. Your rating of The Matrix"');
-		expect(body).not.toContain('data-reorder-done');
+		expect(body).not.toMatch(/Done\s*<\/button>/);
 	});
 });

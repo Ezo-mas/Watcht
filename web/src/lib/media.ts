@@ -27,15 +27,6 @@ export function formatScore(average: number, count: number): string {
 }
 
 /**
- * A TMDB vote average (0–10) as a percentage ("67%"), as the poster cards'
- * heart shows it; "" when there are no votes (0).
- */
-export function tmdbPercent(average: number): string {
-	if (!Number.isFinite(average) || average <= 0) return '';
-	return `${Math.round(average * 10)}%`;
-}
-
-/**
  * The English name of an ISO 639-1 code ("en" → "English"); the code itself
  * when the browser doesn't know it, "" for none.
  */

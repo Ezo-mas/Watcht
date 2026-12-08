@@ -256,7 +256,7 @@ describe('watchlist page list', () => {
 	});
 });
 
-describe('finishing Reorder (the green check)', () => {
+describe('finishing Reorder', () => {
 	beforeEach(() => vi.resetAllMocks());
 	afterEach(() => toast.clear());
 

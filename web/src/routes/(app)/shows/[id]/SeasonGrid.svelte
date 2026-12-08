@@ -13,7 +13,7 @@
 	import WhenMenu from '#lib/components/WhenMenu.svelte';
 	import { seasonLabel } from '#lib/media.js';
 	import { progressBySeason, seasonList, seasonMark, seasonsLabel } from '#lib/seasons.js';
-	import { stripCheck } from '#lib/strip.js';
+	import { stripCheck, stripIcon } from '#lib/strip.js';
 	import { checkState } from '#lib/watched.js';
 
 	interface Props {
@@ -198,7 +198,7 @@
 	<svg
 		aria-hidden="true"
 		viewBox="0 0 16 16"
-		class="size-4"
+		class={stripIcon}
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2.4"

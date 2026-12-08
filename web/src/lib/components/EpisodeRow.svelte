@@ -10,7 +10,7 @@
 	import type { Milestone } from '#lib/seasons.js';
 	import { hasAired, playsLabel } from '#lib/watched.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { stripBar, stripCheck } from '#lib/strip.js';
+	import { stripBar, stripCheck, stripIcon } from '#lib/strip.js';
 	import { releaseOption } from '#lib/when.js';
 	import Artwork from './Artwork.svelte';
 	import Badge from './Badge.svelte';
@@ -237,7 +237,7 @@
 	<svg
 		aria-hidden="true"
 		viewBox="0 0 16 16"
-		class="size-4"
+		class={stripIcon}
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2.4"

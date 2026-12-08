@@ -126,7 +126,7 @@
 				aria-hidden={!tapped}
 				data-note-reveal
 				class={[
-					'absolute inset-x-0 bottom-0 flex max-h-full flex-col gap-2 bg-screen/90 px-3 pt-3 pb-14 text-on-screen backdrop-blur-sm transition-transform duration-200 ease-out sm:pb-12',
+					'absolute inset-x-0 bottom-0 flex max-h-[calc(100%-3rem)] flex-col gap-2 bg-screen/90 px-3 pt-3 pb-14 text-on-screen backdrop-blur-sm transition-transform duration-200 ease-out sm:pb-12',
 					revealed ? 'translate-y-0' : 'translate-y-full',
 					tapped && 'pointer-events-auto'
 				]}

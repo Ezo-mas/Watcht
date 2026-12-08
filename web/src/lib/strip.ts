@@ -2,11 +2,11 @@
 // cards): one look for every card that has it.
 
 /**
- * The bar itself: no padding, as tall as its controls (40 px on phones,
- * 32 px from sm), its bottom corners the card's. Above the card's
+ * The bar itself: no padding, as tall as its controls (44 px on phones,
+ * 40 px from sm), its bottom corners the card's. Above the card's
  * stretched link, so its buttons are never inside it.
  */
-export const stripBar = 'relative z-10 flex h-10 items-center rounded-b-sm bg-strip sm:h-8';
+export const stripBar = 'relative z-10 flex h-11 items-center rounded-b-sm bg-strip sm:h-10';
 
 /**
  * A control in the bar: the bar's full height, square corners (the check
@@ -15,10 +15,16 @@ export const stripBar = 'relative z-10 flex h-10 items-center rounded-b-sm bg-st
  * sage check as well as on the bar.
  */
 export const stripControl =
-	'grid h-10 shrink-0 place-items-center sm:h-8 focus-visible:outline-on-screen-accent focus-visible:-outline-offset-4 focus-visible:inset-ring-2 focus-visible:inset-ring-strip';
+	'grid h-11 shrink-0 place-items-center sm:h-10 focus-visible:outline-on-screen-accent focus-visible:-outline-offset-4 focus-visible:inset-ring-2 focus-visible:inset-ring-strip';
 
-/** A square control (check, watchlist): 40 px on phones, 32 px from sm. */
-export const stripSquare = `${stripControl} w-10 sm:w-8`;
+/** A square control (check, watchlist): 44 px on phones, 40 px from sm. */
+export const stripSquare = `${stripControl} w-11 sm:w-10`;
+
+/** A glyph inside a card's action button. */
+export const stripIcon = 'size-5 shrink-0';
+
+/** An available list or bookmark action for a title that isn't listed. */
+export const stripListHover = 'hover:bg-listed hover:text-on-listed';
 
 /**
  * The card's watched check, flush in the bar's bottom-left corner, by

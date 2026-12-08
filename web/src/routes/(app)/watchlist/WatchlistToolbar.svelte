@@ -51,78 +51,59 @@
 			{label}<span aria-hidden="true" class="text-xs">▾</span>
 		</button>
 	{/each}
-	<div class="ml-auto flex items-center gap-2">
+	<div class="ml-auto flex">
 		<!-- Sort and its direction, joined (after Trakt's toolbar). -->
-		<div class="flex">
-			<button
-				bind:this={sortButton}
-				type="button"
-				popovertarget="{id}-sort"
-				{disabled}
-				aria-haspopup="dialog"
-				aria-expanded={open}
-				aria-label="Sort: {sortLabel(view.sort)}"
-				class={[live, 'rounded-l-md px-3 aria-expanded:bg-raised']}
-			>
-				<span aria-hidden="true" class="text-muted max-sm:hidden">Sort</span>
-				<span aria-hidden="true" class="font-medium">{sortLabel(view.sort)}</span>
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 16 16"
-					class={['size-3.5 text-muted transition-transform', open && 'rotate-180']}
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg
-				>
-			</button>
-			<button
-				bind:this={orderButton}
-				type="button"
-				aria-label="{direction}. Switch to {other.toLowerCase()}"
-				{disabled}
-				onclick={() => onview(flipOrder(view))}
-				class={[live, '-ml-px w-10 justify-center rounded-r-md']}
-			>
-				<!-- An arrow down beside bars that grow (first to last) or shrink. -->
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 16 16"
-					class="size-4"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<path d="M4 2.5v11M1.75 11.25 4 13.5l2.25-2.25" />
-					{#if view.order === 'asc'}
-						<path d="M8.5 4h2.5M8.5 8h4M8.5 12h5.5" />
-					{:else}
-						<path d="M8.5 4h5.5M8.5 8h4M8.5 12h2.5" />
-					{/if}
-				</svg>
-			</button>
-			<Tooltip anchor={orderButton} text={direction} />
-		</div>
 		<button
+			bind:this={sortButton}
 			type="button"
-			aria-label="Search this watchlist (coming in a later update)"
-			aria-disabled="true"
-			aria-describedby="{id}-later"
-			title="Search this watchlist: coming in a later update"
-			class={[control, 'w-10 justify-center px-0']}
+			popovertarget="{id}-sort"
+			{disabled}
+			aria-haspopup="dialog"
+			aria-expanded={open}
+			aria-label="Sort: {sortLabel(view.sort)}"
+			class={[live, 'rounded-l-md px-3 aria-expanded:bg-raised']}
 		>
+			<span aria-hidden="true" class="text-muted max-sm:hidden">Sort</span>
+			<span aria-hidden="true" class="font-medium">{sortLabel(view.sort)}</span>
 			<svg
 				aria-hidden="true"
-				viewBox="0 0 24 24"
+				viewBox="0 0 16 16"
+				class={['size-3.5 text-muted transition-transform', open && 'rotate-180']}
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg
+			>
+		</button>
+		<button
+			bind:this={orderButton}
+			type="button"
+			aria-label="{direction}. Switch to {other.toLowerCase()}"
+			{disabled}
+			onclick={() => onview(flipOrder(view))}
+			class={[live, '-ml-px w-10 justify-center rounded-r-md']}
+		>
+			<!-- An arrow down beside bars that grow (first to last) or shrink. -->
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 16 16"
 				class="size-4"
 				fill="none"
 				stroke="currentColor"
-				stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg
+				stroke-width="1.6"
+				stroke-linecap="round"
+				stroke-linejoin="round"
 			>
+				<path d="M4 2.5v11M1.75 11.25 4 13.5l2.25-2.25" />
+				{#if view.order === 'asc'}
+					<path d="M8.5 4h2.5M8.5 8h4M8.5 12h5.5" />
+				{:else}
+					<path d="M8.5 4h5.5M8.5 8h4M8.5 12h2.5" />
+				{/if}
+			</svg>
 		</button>
+		<Tooltip anchor={orderButton} text={direction} />
 	</div>
 </div>
 

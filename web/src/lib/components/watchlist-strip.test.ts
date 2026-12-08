@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import type { WatchlistItem } from '../api/types';
+import { stripSquare } from '../strip';
 import ListChooser from './ListChooser.svelte';
 import StripWatchlist from './StripWatchlist.svelte';
+import WatchedCheck from './WatchedCheck.svelte';
 import WatchlistButton from './WatchlistButton.svelte';
 import WatchlistNote from './WatchlistNote.svelte';
 import WhenMenu from './WhenMenu.svelte';
@@ -40,13 +42,13 @@ const saved: WatchlistItem = {
 function barButtons(html: string): string[] {
 	return [...html.matchAll(/<button[^>]*>/g)]
 		.map((m) => m[0])
-		.filter((tag) => tag.includes('w-10 sm:w-8'))
+		.filter((tag) => tag.includes(stripSquare))
 		.map((tag) => tag.match(/aria-label="([^"]*)"/)?.[1] ?? '');
 }
 const barButton = (html: string, label: string) =>
 	[...html.matchAll(/<button[^>]*>/g)]
 		.map((m) => m[0])
-		.find((tag) => tag.includes('w-10 sm:w-8') && tag.includes(`aria-label="${label}"`)) ?? '';
+		.find((tag) => tag.includes(stripSquare) && tag.includes(`aria-label="${label}"`)) ?? '';
 /** The text of the tooltip with this id, tags stripped. */
 function tooltip(html: string): string {
 	const tip = html.match(/<div[^>]*role="tooltip"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
@@ -65,6 +67,14 @@ describe('card bar watchlist actions', () => {
 	it('shows the list button, then the bookmark, while the title is not saved', () => {
 		const html = render(StripWatchlist, { props: { target } }).body;
 		expect(barButtons(html)).toEqual(['Add The Matrix to a list', 'Add The Matrix to watchlist']);
+		const list = barButton(html, 'Add The Matrix to a list');
+		const bookmark = barButton(html, 'Add The Matrix to watchlist');
+		expect(list).toContain('hover:bg-listed hover:text-on-listed');
+		expect(bookmark).toContain('hover:bg-listed hover:text-on-listed');
+		expect(list).toContain('aria-expanded:bg-on-screen/15');
+		expect(list).not.toContain(' bg-listed ');
+		expect(bookmark).not.toContain(' bg-listed ');
+		expect(html.match(/<svg[^>]*class="size-5 shrink-0"/g)).toHaveLength(2);
 	});
 
 	it('hides the bookmark once the title is saved and turns the list button blue', () => {
@@ -72,17 +82,22 @@ describe('card bar watchlist actions', () => {
 		const html = render(StripWatchlist, { props: { target } }).body;
 		expect(barButtons(html)).toEqual(['Add The Matrix to a list']);
 		expect(html).not.toContain('The Matrix is on your watchlist');
-		expect(barButton(html, 'Add The Matrix to a list')).toContain('bg-listed');
+		const list = barButton(html, 'Add The Matrix to a list');
+		expect(list).toContain(' bg-listed text-on-listed');
+		expect(list).toContain('hover:bg-listed/85');
 	});
 
 	it('keeps the bookmark while membership is still loading or failed, so nothing is claimed', () => {
 		fake.entry = { item: null, ready: false, busy: false, error: '', stamp: 0 };
-		expect(barButtons(render(StripWatchlist, { props: { target } }).body)).toContain(
-			'Loading watchlist for The Matrix'
-		);
+		const loading = render(StripWatchlist, { props: { target } }).body;
+		expect(barButtons(loading)).toContain('Loading watchlist for The Matrix');
+		expect(barButton(loading, 'Add The Matrix to a list')).not.toContain('hover:bg-listed');
+		expect(barButton(loading, 'Loading watchlist for The Matrix')).not.toContain('hover:bg-listed');
 		fake.entry = { item: null, ready: false, busy: false, error: 'Try later.', stamp: 0 };
-		expect(barButtons(render(StripWatchlist, { props: { target } }).body)).toContain(
-			'Retry loading watchlist for The Matrix'
+		const failed = render(StripWatchlist, { props: { target } }).body;
+		expect(barButtons(failed)).toContain('Retry loading watchlist for The Matrix');
+		expect(barButton(failed, 'Retry loading watchlist for The Matrix')).not.toContain(
+			'hover:bg-listed'
 		);
 	});
 
@@ -127,6 +142,8 @@ describe('list button info', () => {
 		const html = render(ListChooser, { props: target }).body;
 		expect(html).not.toContain('role="tooltip"');
 		expect(html).toContain('Add to list');
+		expect(html).toMatch(/<svg[^>]*class="size-4 shrink-0"/);
+		expect(html).not.toContain('size-5');
 	});
 });
 
@@ -223,5 +240,25 @@ describe('card check tooltip', () => {
 			'title='
 		);
 		expect(tooltip(html)).toBe('Mark as watched');
+		expect(html).toMatch(/role="tooltip"[^>]*bg-tooltip[^>]*text-on-tooltip/);
+	});
+
+	it('uses the same tooltip colors for watch history, including secondary text', () => {
+		const html = render(WatchedCheck, {
+			props: {
+				name: 'The Matrix',
+				watchedAt: '2026-12-01T10:00:00Z',
+				watchedOn: null,
+				runtime: 136,
+				release,
+				zoneNote: 'Times shown in UTC',
+				onremove: async () => '',
+				onremoveall: async () => '',
+				onadd: async () => ''
+			}
+		}).body;
+		expect(html).toMatch(/role="tooltip"[^>]*bg-tooltip[^>]*text-on-tooltip/);
+		expect(html).toContain('border-on-tooltip/25');
+		expect(html).toContain('text-on-tooltip/75');
 	});
 });

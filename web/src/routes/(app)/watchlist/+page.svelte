@@ -7,13 +7,11 @@
 	import { scale } from 'svelte/transition';
 	import type { WatchlistItem, WatchlistView } from '#lib/api/types.js';
 	import Button from '#lib/components/Button.svelte';
-	import Kbd from '#lib/components/Kbd.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import TitleCard from '#lib/components/TitleCard.svelte';
 	import WatchlistNote from '#lib/components/WatchlistNote.svelte';
 	import { formatDay } from '#lib/format.js';
 	import { startDrag } from '#lib/grid-drag.js';
-	import { searchOverlay } from '#lib/search-overlay.svelte.js';
 	import { WatchlistOrder } from '#lib/watchlist-reorder.svelte.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import {
@@ -173,7 +171,7 @@
 		holdFocus = false;
 	}
 
-	// The green check ends Reorder; focus goes to the Reorder button, which stays.
+	// Keep focus on the same button when it switches back to Reorder.
 	async function finishReorder() {
 		await order.finishReorder();
 		await tick();
@@ -189,23 +187,15 @@
 
 <WatchlistToolbar {view} onview={setView} disabled={order.preparing} />
 <div class="flex flex-wrap items-center justify-between gap-4 py-4">
-	<div>
-		<h1 bind:this={heading} tabindex="-1" class="text-2xl font-bold text-ink">Watchlist</h1>
-	</div>
-	<div class="flex items-center gap-2">
-		<ReorderControls
-			bind:this={reorderControls}
-			reordering={order.reordering}
-			canReorder={order.canReorder}
-			preparing={order.preparing}
-			ontoggle={() => void order.toggleReorder()}
-			onfinish={() => void finishReorder()}
-		/>
-		<Button variant="quiet" onclick={() => (searchOverlay.open = true)}>
-			Search
-			<span aria-hidden="true" class="max-sm:hidden"><Kbd>/</Kbd></span>
-		</Button>
-	</div>
+	<h1 bind:this={heading} tabindex="-1" class="text-2xl font-bold text-ink">Watchlist</h1>
+	<ReorderControls
+		bind:this={reorderControls}
+		reordering={order.reordering}
+		canReorder={order.canReorder}
+		preparing={order.preparing}
+		ontoggle={() => void order.toggleReorder()}
+		onfinish={() => void finishReorder()}
+	/>
 </div>
 <p
 	id="{uid}-how"
@@ -269,7 +259,6 @@
 					checkId="mark-listed-{item.id}"
 					onwatched={() => void removed(item)}
 					onunlisted={() => void removed(item)}
-					quick={!order.reordering}
 				>
 					<span
 						title={item.title}

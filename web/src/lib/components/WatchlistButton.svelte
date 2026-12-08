@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { WatchlistKind } from '#lib/api/types.js';
 	import { errorMessage } from '#lib/errors.js';
-	import { stripSquare } from '#lib/strip.js';
+	import { stripIcon, stripListHover, stripSquare } from '#lib/strip.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import InlineConfirm from './InlineConfirm.svelte';
@@ -124,7 +124,13 @@
 		compact
 			? [
 					stripSquare,
-					listed ? 'bg-listed text-on-listed' : 'text-on-screen-muted hover:text-on-screen'
+					'transition-colors',
+					listed
+						? 'bg-listed text-on-listed'
+						: [
+								'text-on-screen-muted',
+								entry.ready && !waiting && !entry.error ? stripListHover : 'hover:text-on-screen'
+							]
 				]
 			: [
 					'group/wl inline-flex h-10 w-full items-center gap-2.5 rounded-md border px-4 text-sm font-medium transition-colors',
@@ -138,7 +144,7 @@
 	<svg
 		aria-hidden="true"
 		viewBox="0 0 16 16"
-		class="size-4 shrink-0"
+		class={compact ? stripIcon : 'size-4 shrink-0'}
 		fill={listed && !compact ? 'currentColor' : 'none'}
 		stroke="currentColor"
 		stroke-width="1.8"
