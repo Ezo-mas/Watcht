@@ -16,7 +16,6 @@
 		poster: string;
 		/** The poster placeholder's and the actions dialog's title. */
 		label: string;
-		tooltip?: string;
 		linkId?: string;
 		/** The source chip ("Plex"); history only. */
 		corner?: string;
@@ -48,7 +47,6 @@
 		href,
 		poster,
 		label,
-		tooltip,
 		linkId,
 		corner,
 		title,
@@ -80,7 +78,6 @@
 	{href}
 	{poster}
 	{label}
-	{tooltip}
 	{linkId}
 	{corner}
 	rating={{

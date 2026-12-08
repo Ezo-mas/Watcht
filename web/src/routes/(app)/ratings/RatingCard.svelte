@@ -49,7 +49,6 @@
 	poster={item.poster_url}
 	{label}
 	linkId="rated-{item.kind}-{item.tmdb_id}"
-	tooltip={opensShow ? `${name} · Episode unavailable · Opens show` : name}
 	title={{
 		kind: item.kind,
 		tmdbId: item.tmdb_id,
@@ -68,6 +67,9 @@
 			item.kind === 'episode' ? 'line-clamp-2' : 'block truncate'
 		]}>{name}</span
 	>
+	{#if opensShow}
+		<span class="sr-only">Episode unavailable. Opens show.</span>
+	{/if}
 	{#if ratedAt}
 		<time datetime={ratedAt} class="mt-0.5 block text-xs whitespace-nowrap text-muted tabular-nums"
 			><span class="sr-only">Rated&nbsp;</span>{formatDate(ratedAt)}</time

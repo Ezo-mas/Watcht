@@ -802,9 +802,8 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   `repeat(auto-fill, minmax(10.5rem, 1fr))` (`gap-x-4 gap-y-6`): 6 columns
   of 192 px in the 1280 px column, 166 px each on a 375 px phone.
   Left-aligned; a short day leaves the rest of the row empty.
-- **Same height.** The title and the date are one line each, cut with an
-  ellipsis; the full title is in the title line's `title` tooltip and in
-  the link's accessible name, so every card in a row lines up.
+- **Same height.** Titles and dates can truncate visually to keep the
+  grid aligned. The link's accessible name includes the full title.
 - **One link per card.** The caption is the link; its `::after` stretches
   over the whole card, so the poster opens it too. The bar sits above it
   (`z-10`), so its buttons are never inside the link. Keyboard focus on
@@ -1189,12 +1188,13 @@ score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
     badge, and the bar's "Mark as watched" check and the list and
     bookmark buttons (an episode's being its show's). The caption shows
     the title and the date rated. An episode's title includes its show
-    and code. The badge shows both scores.
+    and code. The badge shows both scores. Hovering the poster or
+    caption doesn't open a title tooltip.
 
-    An episode TMDB no longer lists links to its show and identifies
-    that destination in its link tooltip. Its badge still rates it. A
-    change made from the badge updates the card in place, without
-    reloading the list:
+    An episode TMDB no longer lists links to its show and explains
+    that destination in the link's accessible name. Its badge still
+    rates it. A change made from the badge updates the card in place,
+    without reloading the list:
     a new score stays where it is (in its month, and in a filtered view
     even if it no longer matches) until the view changes; a removed
     rating's card fades out, the cards after it move up, and focus goes

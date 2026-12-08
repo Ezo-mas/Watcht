@@ -135,7 +135,7 @@ the quick stars on mouse hover; cards have no quick stars now.
   picker. The "Rate" row stays visible while the picker is open.
   Title pages retain their star icon and picker.
 - Ratings cards show the date below the title. Both scores live in the
-  badge.
+  badge. The poster link has no title tooltip (2026-12-08).
 - The shared card action strip is 44 px tall on phones and 40 px
   from `sm`. Its buttons fill square targets.
 

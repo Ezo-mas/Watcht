@@ -99,6 +99,16 @@ describe('a card on the Ratings page', () => {
 		expect(body).not.toMatch(/>\s*8\/10\s*</);
 	});
 
+	it.each<RatingEntry>([movie, { ...movie, kind: 'show', tmdb_id: 1396, title: 'Breaking Bad' }])(
+		'shows action tooltips without a title tooltip on the $kind card',
+		(item) => {
+			const body = card(item);
+			expect(body).not.toMatch(tooltip(item.title));
+			expect(body.match(/<a[^>]*data-card-link[^>]*>/)?.[0]).not.toContain(' title=');
+			expect(body).toMatch(tooltip('Mark as watched'));
+		}
+	);
+
 	it('shows the changed score and date from the picker at once', () => {
 		const ratedAt = '2026-12-07T10:00:00Z';
 		fake.entry.rating = { value: 3, rated_at: ratedAt };
@@ -133,9 +143,13 @@ describe('a card on the Ratings page', () => {
 
 	it('opens the show for an episode TMDB no longer lists, and still offers the rating picker', () => {
 		const body = card({ ...episode, episode_linkable: false });
-		expect(body).toContain('href="/shows/1396"');
-		expect(body).toMatch(
+		const link = body.match(/<a[^>]*href="\/shows\/1396"[^>]*>[\s\S]*?<\/a>/)?.[0];
+		expect(link).toContain('<span class="sr-only">Episode unavailable. Opens show.</span>');
+		expect(body).not.toMatch(
 			tooltip("Breaking Bad · S01E02 · Cat's in the Bag... · Episode unavailable · Opens show")
+		);
+		expect(caption(body)).toBe(
+			`Breaking Bad · S01E02 · Cat's in the Bag... ${formatDate(episode.rated_at)}`
 		);
 		expect(body).toContain('Your rating of Breaking Bad · S01E02');
 	});
