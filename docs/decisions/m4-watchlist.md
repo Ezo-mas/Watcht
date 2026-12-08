@@ -144,12 +144,19 @@ Supersedes the 2026-12-06 note about the note line and the ⋯ menu.
   touch) or a "Read note" pill (always shown). Hovering or focusing Read
   note slides the note up over the poster; a tap shows it with "Edit
   note"; a click or Enter opens the editor. The date line stays.
-- Reorder shows a green check ("Done reordering", the `watched`
-  success colour) to finish. While reordering, note buttons are off and
-  the rating badges have no quick stars; the badge still opens the
-  rating dialog.
+- The Reorder button becomes "Done" with a checkmark, a dark green
+  fill, and a lighter green border. While reordering, note buttons are
+  off and the rating badge still opens the picker.
 - Watchlist cards use the shared `TitleCard`, so they gained the rating
   badge (see the ratings decisions).
+
+## Card and Watchlist polish (maintainer direction, 2026-12-08)
+
+- Card action icons are 20 px. Custom hover tooltips, including ratings
+  and history, share the same charcoal-grey style in both themes.
+- Search stays in the main navigation. The Watchlist omits its duplicate
+  Search button and disabled search placeholder until it has a list
+  filter.
 
 ## Verification — 2026-11-30
 

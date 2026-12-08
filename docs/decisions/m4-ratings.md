@@ -80,8 +80,8 @@ DESIGN.md's Ratings section has the details.
   (an untracked `$derived.by`), before the cards' load effects run. A
   rating list requested after a read was sent settles that read and
   drops its answer.
-- A removed rating shows "Rating removed" on its card, instead of the
-  list's old score, until the card goes.
+- A removed rating's card drops its date and score until the card goes,
+  instead of showing the list's old score.
 - The star slider always has an `aria-valuenow` (1 when unrated, with
   "Not rated" as its text). A mouse click saves only after the pointer
   moved over the stars, and a release above or below them picks nothing.
@@ -122,6 +122,22 @@ removal, and "score badges on posters (left out on purpose)".
   imported rating's raw payload isn't restored (the API has no restore,
   and the confirm existed to protect those; the maintainer chose speed).
   All rating controls save through `rateTitle` in `#lib/rate.js`.
+
+## Card rating follow-up (maintainer direction, 2026-12-07)
+
+This supersedes the previous round's gold star in the badge's slot and
+the quick stars on mouse hover; cards have no quick stars now.
+
+- Both scores on cards are numbers, with your score in gold below
+  TMDB's. Unrated cards show the TMDB number and reveal "Rate" below it
+  on badge hover or keyboard focus. Without a TMDB score, "Rate" is
+  visible at rest. Click, tap, or Enter on the badge opens the star
+  picker. The "Rate" row stays visible while the picker is open.
+  Title pages retain their star icon and picker.
+- Ratings cards show the date below the title. Both scores live in the
+  badge.
+- The shared card action strip is 44 px tall on phones and 40 px
+  from `sm`. Its buttons fill square targets.
 
 ## Verification
 

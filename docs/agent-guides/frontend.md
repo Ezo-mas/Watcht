@@ -172,13 +172,16 @@ actions. Its bar's classes are in `#lib/strip.js`, shared with the
 episode card's; `StripWatchlist` is the bar's list/bookmark actions;
 `CardRating` is the badge over the poster's (or episode still's)
 top-right corner: the community score (TMDB's today, a generic slot
-that will become an average across sources) and your rating, quick
-stars on mouse hover, and `RatingDialog` on click (its text in
-`badgeView` from `#lib/card-rating.js`). No card has a ⋯ menu.
+that will become an average across sources) and your numeric rating.
+For unrated titles with a community score, "Rate" slides below it on
+hover or keyboard focus. The badge opens `RatingDialog` on activation
+(its text is in `badgeView` from `#lib/card-rating.js`). No card has a ⋯ menu.
 `WatchlistButton` and `ListChooser` provide the same
 watchlist and list-picker actions in title columns. Every bar button has
 a `Tooltip` (hover and keyboard focus, never focusable; pass `id` and
-`aria-describedby` only when it adds to the button's name).
+`aria-describedby` only when it adds to the button's name). The app's
+custom tooltips share the same charcoal and light-grey colors in both
+themes, including the history check's detailed tooltip.
 Personal ratings: `StarRating` is the 1–10 star slider (pure key and
 pointer rules in `#lib/star-rating.js`, the score words in
 `#lib/rating-scale.js`); `YourRating` wires it to the ratings state, as
@@ -207,8 +210,8 @@ give an inert shortcut a popover target. `WatchlistNote` is a watchlist
 card's note button over the poster ("Add note" or "Read note", from
 `noteButton` in `#lib/note-button.js`), its slide-up reveal, and the
 editor (no position); removal is the list chooser's Watchlist row. The
-watchlist page's `ReorderControls` is the Reorder toggle and the green
-Done check. The watchlist
+watchlist page's `ReorderControls` is the Reorder button, which turns into
+a green Done button while reordering. The watchlist
 page's sort lives in its URL (`parseWatchlistView` and
 `watchlistViewQuery` in `#lib/watchlist-view.js`, with the move
 helpers), and Reorder drags with `startDrag` from `#lib/grid-drag.js`. Custom-list

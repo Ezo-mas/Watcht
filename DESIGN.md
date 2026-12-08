@@ -57,10 +57,11 @@ Pine and sage neutrals with a burnt orange accent. Both themes follow
 | `watched-part` | `#2c4428` | `#435941` | A partly watched check on the strip (a season card): a sage tint fill |
 | `on-watched-part` | `#a3c48f` | `#b5d3a1` | The check icon on `watched-part`: a light sage, since the strip is dark in both themes |
 | `listed` | `#2b6f86` | `#8cc7d9` | On the watchlist: title button text/tint, filled card bookmark and list squares |
-| `rated` | `#b47700` | `#f0b84c` | Your rating on page surfaces: filled stars (dialog, cards, pressed score chips) and the large score in the rating dialog. UI and large text only |
+| `rated` | `#b47700` | `#f0b84c` | Your rating on page surfaces: filled stars (dialog, the title page's rate button), your score on card badges, pressed score chips and the large score in the rating dialog. UI and large text only |
 | `on-listed` | `#ffffff` | `#0e1712` | Icon on a filled `listed` square (the card strip is dark in both themes) |
 | `tmdb-logo` | `#000000` | `#ffffff` | Fill of TMDB's logo mask only (see Footer and attribution) |
 | `strip` | `#14201a` | `#223428` | The poster card's action bar: dark in both themes, lifted off the canvas in dark |
+| `tooltip` / `on-tooltip` | `#303030` / `#e0e0e0` | same | Charcoal and light grey for custom tooltips in both themes |
 
 **The screen.** The title hero is dark in both themes, so artwork and the
 title over it look the same either way: `screen` `#0e1712`, `on-screen`
@@ -735,7 +736,7 @@ with a soft shadow.
     over the still's top-right corner (see Poster cards: TMDB's episode
     score and your rating of the episode, see Ratings). No chevron
     (after Trakt's cards). Controls are the bar's full height and
-    square, 40 px on phones and 32 px from `sm`.
+    square, 44 px on phones and 40 px from `sm`.
   - *Watched check* (without the watched episodes loaded, there's none),
     two states: unwatched, a check in `on-screen-muted` on the bar that
     fills sage on hover. It opens the when-choice itself ("Mark S01E02
@@ -788,7 +789,7 @@ poster (`overlay`). No ⋯ overflow menu on any card.
 ```
 ┌──────────┐
 │[Plex] 8.3│  poster 2:3; source chip top left (not for manual marks);
-│      ★ 8 │  rating badge top right: community score over your slot
+│        8 │  rating badge top right: community score over your slot
 │  poster  │
 ├──────────┤
 │✓ ≡       │  bar on `strip`: the check flush in the corner
@@ -814,8 +815,9 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
 - **Bar** (`strip`, joined to the poster; `stripBar` and the control
   classes in `#lib/strip.js`), after Trakt's (maintainer decision,
   2026-11-09): no padding and no inner tiles. It's as tall as its
-  controls, 40 px on phones and 32 px from `sm`, its bottom corners the
-  card's (`rounded-b-sm`). Every control fills its full height with
+  controls, 44 px on phones and 40 px from `sm`, with 20 px icons. The
+  bar uses the card's bottom corners (`rounded-b-sm`). Every control
+  fills its full height with
   square corners, directly on the bar; the watched check sits flush
   against the card's left and bottom edges, its bottom-left corner
   rounded to match. Focus rings are drawn inset (see The screen). No
@@ -849,9 +851,10 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     title is listed it's gone (focus that was on it moves to the list
     button), and the list square fills `listed` with an `on-listed` icon.
     While membership is loading or failed, the bookmark stays (loading or
-    retry), so nothing is claimed. Unlisted icons use `on-screen-muted`.
-    The list button's tooltip is its description: "On **1** list", a
-    hairline, and the list names ("Watchlist"; custom lists later), or
+    retry), so nothing is claimed. Unlisted icons use `on-screen-muted`
+    at rest and fill with `listed` on hover. The list button's tooltip
+    describes its lists: "On **1** list", a hairline, and the list names
+    ("Watchlist"; custom lists later), or
     "Not on any list". History episode cards target their parent show,
     named explicitly. Season/episode-specific placeholders stay greyed
     out until those targets are supported.
@@ -866,10 +869,13 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     is generic (`community: {value, source}`): it's meant to become an
     average across sources later, not one more site's number
     (maintainer decision, 2026-12-07). Left out when the score is 0.
-  - *Your slot* under it, past a hairline: a filled gold star and your
-    score in `on-screen-rated`, or an outline star and "Rate" (11 px
-    `on-screen-muted`) before you rate; just the outline star while it
-    loads or fails, claiming nothing.
+  - *Your slot* under it, past a hairline: your number in
+    `on-screen-rated`. Before you rate, the badge shows only the
+    community score at rest. Hovering the badge or focusing it with the
+    keyboard reveals "Rate" (11 px `on-screen-muted`) in the lower
+    slot. On hover it slides into place. The row stays visible while
+    the picker is open. If there's no community score, "Rate" is
+    visible at rest.
 
   Community first, yours second: it reads in the same order as the
   ratings band (sources, then YOU), and your slot stays in the same
@@ -879,15 +885,9 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   name says both ("TMDB score 8.3. Your rating: 8 out of 10, Great.
   Change your rating of The Matrix", "TMDB score 7.7. Rate The Matrix",
   "Rate The Matrix" without a score); its tooltip has a line per slot
-  ("TMDB 8.3", "Your rating 8, Great", or "Rate it"). **Quick stars:**
-  hovering the badge with a mouse for 120 ms shows ten small stars in a
-  pill under it (14 px cells, 12 px stars, `screen` at 85%); pointing
-  previews the score in the badge (white until saved) and a click saves
-  it at once, with the usual toast. They're a mouse shortcut only:
-  hidden from screen readers and the tab order (the badge's menu does
-  the same), never on touch, gone while the menu is open, and off while
-  the watchlist is being reordered. Each card reads its rating once,
-  shared per title across the page; the Ratings page fills them from
+  ("TMDB 8.3", "Your rating 8, Great", or "Rate it"). The stars are
+  inside the picker. Each card reads its rating once, shared per title
+  across the page; the Ratings page fills them from
   its list instead. History episode cards and episode rows rate the
   episode itself (their watchlist buttons stay the show's). Seasons have
   no badge (there are no season ratings).
@@ -895,12 +895,14 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   in the top layer) lifts its card over its neighbours while open
   (`relative isolate`, `z-15` while a descendant is expanded: over the day and month headings, still under the sticky header at `z-20`), so the next card can't cover
   it.
-- **Tooltip** (`tooltip`): the link's `title`, when the caption alone
-  isn't the full name (a season card's "Breaking Bad – Season 1").
+- **Tooltip** (the `tooltip` prop, shown with `Tooltip` on the card's
+  link): when the caption alone isn't the full name (a season card's
+  "Breaking Bad – Season 1").
 - **Bar tooltips** (`Tooltip`): every bar button has one saying what it
-  does ("Mark as watched", "Add to watchlist"), in the
-  watched check's tooltip style (12 px, `canvas` on `ink`, `rounded-md`),
-  centred above the button (below when there's no room). It shows on
+  does ("Mark as watched", "Add to watchlist"). The same 12 px tooltip
+  style is used for ratings and other custom tooltips, with light grey
+  text on charcoal in both themes. It is centred above the button
+  (below when there's no room). It shows on
   mouse hover after 300 ms and at once on keyboard focus, never on touch
   (long-press stays the touch path); it stays while the
   pointer is on it, and Esc, a click, scrolling, or the button's menu
@@ -908,7 +910,12 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   button's own menu doesn't reopen it. When it only repeats the button's
   name it's `aria-hidden`; when it adds something (the list button's
   lists) it's the button's `aria-describedby`. A disabled card check
-  keeps its native title, which is also its description.
+  shows its reason in the same tooltip; the reason is also its
+  description.
+- **No native `title` tooltips** (maintainer direction, 2026-12-08):
+  the browser draws those in its own style, so every hover hint in the
+  app, placeholders' "coming in a later update" included, uses
+  `Tooltip`.
 - **Cursor:** enabled buttons and `role="button"` show the hand (a base
   rule in `layout.css`, since Tailwind's preflight resets it); disabled
   and `aria-disabled` ones keep the arrow, placeholders `not-allowed`.
@@ -947,9 +954,9 @@ would override the hidden state); style an inner wrapper.
   on **19 Aug 2026**" (the day in the browser's zone), then the runtime
   ("1h 36m") when known, and under a hairline, 11 px, the zone times are
   shown in ("Browser time zone: Europe/Vilnius", the `zoneNote` prop;
-  slice 4's setting replaces it). 12 px, `canvas` on `ink` (inverted, so dark in
-  light and light in dark), `rounded-md`, a shadow; above the check, left
-  edges lined up, below it when there's no room. It shows on mouse hover
+  slice 4's setting replaces it). It uses the shared charcoal-grey
+  tooltip style, above the check with the left edges lined up or below
+  it when there's no room. It shows on mouse hover
   (not touch) and keyboard focus, stays while the pointer moves onto it,
   and Esc hides it. Focus coming back from the menu doesn't reopen it.
 - **Menu** (a non-modal `role="dialog"`, `popover="auto"`, opened by the
@@ -1026,23 +1033,20 @@ custom lists are shown.
   the direction means ("Newest first", "A to Z", "First to last"). A new
   sort starts in its natural direction. The view is in the URL
   (`?sort=release&order=asc`, defaults left out, replacing the entry),
-  so reload and Back keep it. The search placeholder stays.
-- **Reorder** (`ReorderControls`, next to Search, by the heading): a quiet 32 px button with
-  a four-way arrow, `aria-pressed`; pressed, it's the pressed filter look
-  (accent border, 15% accent tint). Only with "Your order" (either
+  so reload and Back keep it. Search is in the main navigation.
+- **Reorder** (`ReorderControls`, by the heading): a
+  quiet button with a four-way arrow. Only with "Your order" (either
   direction); otherwise it's off (`aria-disabled`, faded) with "Sort by
   Your order to reorder" as its tooltip and description. Turning it on
   loads the rest of the list first (a spinner in the button), and the
-  description band becomes the instructions on the 15% accent tint, and
-  a green check appears beside the button (maintainer decision,
-  2026-12-07): "Done reordering" (40 px on phones, 32 from `sm`,
-  `watched` with a `surface` check, `watched-hover` on hover; a tooltip
-  with its name). It ends the mode (each move has already saved, so it's
-  just an obvious way to finish), announces "Reorder done.", and focus
-  goes back to Reorder. While reordering, the note buttons are off (a
-  note shows as a faded "Read note"; "Add note" hides) and the badges
-  have no quick stars, so nothing over the poster competes with the
-  drag; the badge still opens your rating. Each
+  description band becomes the instructions on the 15% accent tint.
+  The same button becomes "Done", with a checkmark in place of the
+  arrows, a dark green fill, and a lighter green border. It ends the
+  mode, announces "Reorder done.", and keeps focus on the button. Each
+  move saves when dropped.
+  While reordering, the note buttons are off (a
+  note shows as a faded "Read note"; "Add note" hides). The badge still
+  opens your rating. Each
   card gets a drag handle over the poster's top-left corner (40 px on
   phones, 36 from `sm`; `screen` at 80% with a light blur, six dots,
   `cursor-grab`, `touch-action: none`; the rating badge stays top-right).
@@ -1183,18 +1187,14 @@ score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
     right), in the browser's time zone (`byMonth`).
   - *Cards*: the shared card (`TitleCard`, see Poster cards): the rating
     badge, and the bar's "Mark as watched" check and the list and
-    bookmark buttons (an episode's being its show's). Your score stays
-    under the title too, with its word and date. Under the title come:
-    - the kind ("Movie", "Show") or the episode's show and code
-      ("Breaking Bad · S01E02");
-    - your score ("★ **8** Great": a gold star, the number 14 px bold,
-      the word 12 px `muted`);
-    - the day you rated it, and TMDB's score for comparison (the TMDB
-      mark and "8.3"; left out without TMDB votes).
+    bookmark buttons (an episode's being its show's). The caption shows
+    the title and the date rated. An episode's title includes its show
+    and code. The badge shows both scores.
 
-    An episode TMDB no longer lists links to its show and says "Episode
-    unavailable · Opens show"; its badge still rates it. A change made
-    from the badge updates the card in place, without reloading the list:
+    An episode TMDB no longer lists links to its show and identifies
+    that destination in its link tooltip. Its badge still rates it. A
+    change made from the badge updates the card in place, without
+    reloading the list:
     a new score stays where it is (in its month, and in a filtered view
     even if it no longer matches) until the view changes; a removed
     rating's card fades out, the cards after it move up, and focus goes
