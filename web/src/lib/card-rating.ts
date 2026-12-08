@@ -22,6 +22,8 @@ export interface BadgeView {
 	community: string;
 	/** Your score; null when you haven't rated it; undefined while unknown (loading or failed). */
 	yours: number | null | undefined;
+	/** Your rating couldn't be read, so the badge mustn't offer "Rate" as if you had none. */
+	failed: boolean;
 	/** The button's name: both scores, then what it does. */
 	name: string;
 	/** The tooltip's lines (it repeats the name, so it's hidden from screen readers). */
@@ -39,12 +41,12 @@ export function badgeView(
 	score: CommunityScore | undefined
 ): BadgeView {
 	const community = communityText(score);
-	const yours =
-		entry.rating !== undefined && !entry.loadError ? (entry.rating?.value ?? null) : undefined;
+	const failed = !!entry.loadError;
+	const yours = entry.rating !== undefined && !failed ? (entry.rating?.value ?? null) : undefined;
 	const communityName = community ? `${score!.source} score ${community}.` : '';
 	const action = yours
 		? `Your rating: ${ratingSpoken(yours)}. Change your rating of ${title}`
-		: yours === null
+		: yours === null || (!community && !failed)
 			? `Rate ${title}`
 			: `Your rating of ${title}`;
 	const tip = [
@@ -58,6 +60,7 @@ export function badgeView(
 	return {
 		community,
 		yours,
+		failed,
 		name: [communityName, action].filter(Boolean).join(' '),
 		tip
 	};

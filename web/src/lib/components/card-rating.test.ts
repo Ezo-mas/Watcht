@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import type { Rating } from '../api/types';
 import { badgeView, communityText } from '../card-rating';
+import { formatDate } from '../format';
 import CardRating from './CardRating.svelte';
 import RatingsBand from './RatingsBand.svelte';
 import YourRating from './YourRating.svelte';
@@ -80,6 +81,12 @@ describe('the badge view (badgeView)', () => {
 			expect(view.tip).toEqual(['TMDB 7.7', 'Your rating']);
 		}
 	});
+
+	it('does not offer "Rate" without a community score when your rating could not be read', () => {
+		const view = badgeView({ rating: undefined, loadError: 'Server error' }, 'The Matrix', tmdb(0));
+		expect(view.failed).toBe(true);
+		expect(view.name).toBe('Your rating of The Matrix');
+	});
 });
 
 describe('the card rating badge (CardRating)', () => {
@@ -100,18 +107,23 @@ describe('the card rating badge (CardRating)', () => {
 		expect(slot(body, 'yours')).toBe('8');
 		expect(body.indexOf('data-community')).toBeLessThan(body.indexOf('data-yours'));
 		expect(body).toContain('text-on-screen-rated');
-		expect(body).toContain('fill-on-screen-rated');
+		expect(body).not.toContain('<svg');
+		expect(body).not.toContain('role="slider"');
 		expect(tooltip(body)).toBe('TMDB 8.3 Your rating 8, Great');
 		expect(body).toContain('<dialog');
 	});
 
-	it('unrated: the community score and "Rate", with an outline star', () => {
+	it('unrated: the community score and a collapsed "Rate"', () => {
 		fake.entry.rating = null;
 		const { body } = render(CardRating, { props: { target, community: tmdb(7.7) } });
 		expect(button(body)).toContain('aria-label="TMDB score 7.7. Rate The Matrix"');
 		expect(slot(body, 'community')).toBe('7.7');
 		expect(slot(body, 'yours')).toBe('Rate');
-		expect(body).not.toContain('fill-on-screen-rated');
+		expect(body).toContain('grid-rows-[0fr]');
+		expect(body).toContain('group-hover/rating:grid-rows-[1fr]');
+		expect(body).toContain('group-focus-visible/rating:grid-rows-[1fr]');
+		expect(body).toContain('group-aria-expanded/rating:grid-rows-[1fr]');
+		expect(body).not.toContain('<svg');
 	});
 
 	it('leaves the community slot out when TMDB has no score', () => {
@@ -120,13 +132,19 @@ describe('the card rating badge (CardRating)', () => {
 		expect(slot(body, 'community')).toBeNull();
 		expect(button(body)).toContain('aria-label="Rate The Matrix"');
 		expect(slot(body, 'yours')).toBe('Rate');
+		expect(body).not.toContain('grid-rows-[0fr]');
 	});
 
-	it('keeps the quick stars out of the page until a mouse hovers (and out of the tab order)', () => {
-		fake.entry.rating = eight;
+	it('keeps the community score alone until it knows whether the title is rated', () => {
 		const { body } = render(CardRating, { props: { target, community: tmdb(8) } });
-		expect(body).not.toContain('data-quick-stars');
-		expect(body).not.toContain('role="slider"');
+		expect(slot(body, 'community')).toBe('8.0');
+		expect(slot(body, 'yours')).toBeNull();
+	});
+
+	it('keeps a visible Rate button while loading a title with no community score', () => {
+		const { body } = render(CardRating, { props: { target } });
+		expect(button(body)).toContain('aria-label="Rate The Matrix"');
+		expect(slot(body, 'yours')).toBe('Rate');
 	});
 });
 
@@ -141,7 +159,10 @@ describe('the rating menu (YourRating in a card dialog)', () => {
 		expect(body).toContain('aria-valuenow="8"');
 		expect(body).toMatch(/>8<\/span>/);
 		expect(body).toContain('Great');
-		expect(body).toMatch(/Rated <time datetime="2026-12-01T10:00:00Z">1 Dec 2026<\/time>/);
+		// In the runtime's locale, as the menu shows it ("1 Dec 2026" in en-GB).
+		expect(body).toContain(
+			`Rated <time datetime="2026-12-01T10:00:00Z">${formatDate('2026-12-01T10:00:00Z')}</time>`
+		);
 		expect(body).toMatch(/<button[^>]*>[\s\S]*?Remove rating\s*<\/button>/);
 		// Removal is immediate (Undo is in its toast): no confirm question.
 		expect(body).not.toContain('Remove your 8/10');

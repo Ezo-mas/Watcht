@@ -50,8 +50,10 @@
 	// Dismissed from the keyboard (a click with no pointer, detail 0),
 	// focus moves to the next toast's ×, so it isn't dropped to the page.
 	// Not for the mouse: that would hold the next toast until focus left.
-	async function dismiss(event: MouseEvent, item: Toast) {
-		toast.dismiss(item.id);
+	// Acting on one ("Undo") closes it too, so the same applies.
+	async function dismiss(event: MouseEvent, item: Toast, act = false) {
+		if (act) toast.act(item.id);
+		else toast.dismiss(item.id);
 		if (event.detail !== 0) return;
 		await tick();
 		// Skip the one still fading out (Svelte makes it inert).
@@ -173,7 +175,7 @@
 			<!-- Acts on what the toast reports ("Undo"), then closes it. -->
 			<button
 				type="button"
-				onclick={() => toast.act(item.id)}
+				onclick={(e) => dismiss(e, item, true)}
 				class="h-10 shrink-0 rounded-md px-2.5 text-sm font-semibold text-accent-text transition-colors hover:bg-raised sm:h-8"
 				>{item.action.label}</button
 			>

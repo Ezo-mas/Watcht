@@ -68,6 +68,17 @@ describe('saving and removing a rating (rateTitle)', () => {
 		expect(save).toHaveBeenCalledTimes(1);
 	});
 
+	it('does not undo over a score saved after the removal', async () => {
+		const { save, deps } = setup();
+		await rateTitle(deps, target, null);
+		const undo = toast.items[0].id;
+		await rateTitle(deps, target, 5);
+		toast.act(undo);
+		await Promise.resolve();
+		expect(save).toHaveBeenCalledTimes(2);
+		expect(save).toHaveBeenLastCalledWith('movie', 603, 5);
+	});
+
 	it('saves a score with a plain toast and tells the Ratings page', async () => {
 		const { deps } = setup(null);
 		const list = vi.fn();

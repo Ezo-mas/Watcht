@@ -2,8 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import type { RatingEntry } from '#lib/api/types.js';
+import { formatDate } from '#lib/format.js';
 import { load } from './+page';
 import RatingCard from './RatingCard.svelte';
+
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
 
 const fake = vi.hoisted(() => ({
 	entry: { rating: undefined as { value: number; rated_at: string } | null | undefined }
@@ -65,19 +72,22 @@ describe('a card on the Ratings page', () => {
 		fake.entry = { rating: undefined };
 	});
 
-	it('shows your score and its word, the date you rated it, and TMDB for comparison', () => {
+	it('puts the scores in the badge and only the date below the title', () => {
+		fake.entry.rating = { value: movie.value, rated_at: movie.rated_at };
 		const body = card(movie);
-		expect(caption(body)).toBe('The Matrix Movie 8 Great 1 Dec 2026 TMDB 8.3');
+		expect(caption(body)).toBe(`The Matrix ${formatDate(movie.rated_at)}`);
 		expect(body).toContain('Your rating: 8 out of 10, Great.');
-		expect(body).toMatch(/<time datetime="2026-12-01T10:00:00Z">/);
-		expect(body).toContain('TMDB rating');
+		expect(body).toContain('<time datetime="2026-12-01T10:00:00Z"');
+		expect(body).toContain('TMDB score 8.3.');
 		expect(body).toMatch(/href="\/movies\/603"/);
 	});
 
 	it("leaves TMDB out when it has no score (and doesn't make one up)", () => {
+		fake.entry.rating = { value: movie.value, rated_at: movie.rated_at };
 		const body = card({ ...movie, tmdb_vote_average: 0 });
-		expect(caption(body)).toBe('The Matrix Movie 8 Great 1 Dec 2026');
-		expect(body).not.toContain('TMDB rating');
+		expect(caption(body)).toBe(`The Matrix ${formatDate(movie.rated_at)}`);
+		expect(body).not.toContain('data-community');
+		expect(body).toMatch(/data-yours[^>]*>8<\/span>/);
 	});
 
 	it('keeps the normal card: the watchlist buttons, and the badge with TMDB’s score', () => {
@@ -89,20 +99,23 @@ describe('a card on the Ratings page', () => {
 		expect(body).not.toMatch(/>\s*8\/10\s*</);
 	});
 
-	it('shows a change made from the bar at once', () => {
-		fake.entry.rating = { value: 3, rated_at: '2026-12-07T10:00:00Z' };
-		expect(caption(card(movie))).toBe('The Matrix Movie 3 Bad 7 Dec 2026 TMDB 8.3');
+	it('shows the changed score and date from the picker at once', () => {
+		const ratedAt = '2026-12-07T10:00:00Z';
+		fake.entry.rating = { value: 3, rated_at: ratedAt };
+		const body = card(movie);
+		expect(caption(body)).toBe(`The Matrix ${formatDate(ratedAt)}`);
+		expect(body).toMatch(/data-yours[^>]*>3<\/span>/);
 	});
 
-	it("shows the list's score while the shared state doesn't know the title yet", () => {
+	it("shows the list's date while the shared state doesn't know the title yet", () => {
 		fake.entry.rating = undefined;
-		expect(caption(card(movie))).toBe('The Matrix Movie 8 Great 1 Dec 2026 TMDB 8.3');
+		expect(caption(card(movie))).toBe(`The Matrix ${formatDate(movie.rated_at)}`);
 	});
 
-	it('says the rating was removed instead of showing the old score', () => {
+	it('clears the date and personal score when the rating is removed', () => {
 		fake.entry.rating = null;
 		const body = card(movie);
-		expect(caption(body)).toBe('The Matrix Movie Rating removed TMDB 8.3');
+		expect(caption(body)).toBe('The Matrix');
 		expect(body).not.toContain('Your rating: 8');
 		expect(body).not.toContain('<time');
 	});
@@ -110,18 +123,20 @@ describe('a card on the Ratings page', () => {
 	it('names an episode with its show and code and opens its page by TMDB ID', () => {
 		const body = card(episode);
 		expect(caption(body)).toBe(
-			"Cat's in the Bag... Breaking Bad · S01E02 9 Superb 11 Jul 2026 TMDB 8.3"
+			`Breaking Bad · S01E02 · Cat's in the Bag... ${formatDate(episode.rated_at)}`
 		);
 		expect(body).toContain('href="/shows/1396/seasons/1/episodes/2?episodeId=62086"');
-		// Its star rates the episode itself; the watchlist buttons are the show's.
+		// Its badge rates the episode itself; the watchlist buttons are the show's.
 		expect(body).toContain("Your rating of Breaking Bad · S01E02 · Cat's in the Bag...");
 		expect(body).toMatch(/aria-label="[^"]*Breaking Bad[^"]*"/);
 	});
 
-	it('opens the show for an episode TMDB no longer lists, and still offers its star', () => {
+	it('opens the show for an episode TMDB no longer lists, and still offers the rating picker', () => {
 		const body = card({ ...episode, episode_linkable: false });
 		expect(body).toContain('href="/shows/1396"');
-		expect(caption(body)).toContain('Episode unavailable · Opens show');
+		expect(body).toMatch(
+			tooltip("Breaking Bad · S01E02 · Cat's in the Bag... · Episode unavailable · Opens show")
+		);
 		expect(body).toContain('Your rating of Breaking Bad · S01E02');
 	});
 });

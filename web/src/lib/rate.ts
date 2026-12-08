@@ -1,6 +1,5 @@
 // Saving or removing your rating, the same way from every control that
-// does it (the ratings band's picker, a card's rating menu, a card's quick
-// stars): the save, its toast, and telling the Ratings page or reloading
+// does it (the ratings band's picker, a card badge's rating menu): the save, its toast, and telling the Ratings page or reloading
 // the personal list. Removing takes effect at once, with no confirm; its
 // toast offers Undo (maintainer decision, 2026-12-07; DESIGN.md, Ratings).
 
@@ -73,12 +72,15 @@ export async function rateTitle(
 }
 
 /**
- * Undo puts the score back. The server stores it as a new rating, so its
+ * Undo puts the score back, unless the title was rated again meanwhile:
+ * the newer score wins. The server stores it as a new rating, so its
  * date is today's and an imported rating's raw payload stays gone. It
  * reloads the list even on the Ratings page, whose card has already left.
  */
 async function undoRemoval(deps: RateDeps, target: RatingTarget, value: number, account: number) {
 	if (account !== deps.ratings.generation) return;
+	// Not over a score saved since the removal (or one not known yet).
+	if (deps.ratings.entry(target.kind, target.tmdbId).rating !== null) return;
 	const result = await rateTitle({ ...deps, list: undefined }, target, value);
 	if (result.type === 'failed') toast.error(result.message);
 }

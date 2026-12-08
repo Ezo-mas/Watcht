@@ -89,12 +89,12 @@ describe('a Ratings page card (the shared TitleCard)', () => {
 		);
 	});
 
-	it('keeps your score, the date rated, and TMDB under the title', () => {
+	it('shows both scores in the badge and the date in the caption', () => {
 		const html = render(RatingCard, { props: { item: movie } }).body;
 		expect(html).toContain('Your rating: 8 out of 10, Great.');
-		expect(html).toMatch(/<time datetime="2026-12-01T10:00:00Z">/);
-		expect(html).toContain('TMDB rating');
-		expect(html).toMatch(/>8\.3<\/span>/);
+		expect(html).toContain('<time datetime="2026-12-01T10:00:00Z"');
+		expect(html).toMatch(/data-yours[^>]*>8<\/span>/);
+		expect(html).toMatch(/data-community[^>]*>8\.3<\/span>/);
 	});
 
 	it("marks and rates an episode itself, with its show's watchlist buttons", () => {

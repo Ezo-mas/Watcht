@@ -17,10 +17,10 @@
 	let rating = $state<YourRating>();
 
 	// A card's rating menu (DESIGN.md, Ratings): a small native modal next
-	// to the bar's star, so the page behind is dimmed, blurred, and inert,
+	// to the rating badge, so the page behind is dimmed, blurred, and inert,
 	// and focus stays inside. Esc, ×, or a click outside close it, and
-	// focus goes back to the star. It follows the star on scroll and
-	// closes once the star has left the view.
+	// focus goes back to the badge. It follows the badge on scroll and
+	// closes once the badge has left the view.
 
 	function viewport() {
 		return { width: document.documentElement.clientWidth, height: window.innerHeight };
@@ -48,8 +48,8 @@
 		if (!dialog || dialog.open) return;
 		dialog.showModal();
 		open = true;
-		place();
 		await tick();
+		place();
 		rating?.focus();
 	}
 
@@ -59,7 +59,7 @@
 
 	function onclose() {
 		open = false;
-		// Back to the star, unless focus moved somewhere on purpose.
+		// Back to the badge, unless focus moved somewhere on purpose.
 		const active = document.activeElement;
 		if (anchor?.isConnected && (!active || active === document.body || dialog?.contains(active))) {
 			anchor.focus({ preventScroll: true });
