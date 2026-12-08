@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	// A filter dropdown whose feature comes later (DESIGN.md, Placeholders):
 	// the filter button's shape, muted and inert, focusable with
 	// aria-disabled, and described by the section's "coming later" line.
@@ -12,6 +13,7 @@
 	}
 
 	let { text, label, describedby }: Props = $props();
+	let button = $state<HTMLElement>();
 </script>
 
 <button
@@ -19,7 +21,7 @@
 	aria-disabled="true"
 	aria-label={label}
 	aria-describedby={describedby}
-	title="{label}: coming in a later update"
+	bind:this={button}
 	class="inline-flex h-10 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-md border border-line px-2.5 text-sm text-muted opacity-60 sm:h-8"
 >
 	{text}
@@ -34,3 +36,4 @@
 		stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg
 	>
 </button>
+<Tooltip anchor={button} text="{label}: coming in a later update" />

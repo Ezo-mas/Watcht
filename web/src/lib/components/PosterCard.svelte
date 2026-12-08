@@ -9,6 +9,7 @@
 	import type { RatingTarget } from '#lib/ratings.svelte.js';
 	import CardActionsDialog from './CardActionsDialog.svelte';
 	import CardRating from './CardRating.svelte';
+	import Tooltip from './Tooltip.svelte';
 
 	interface Props {
 		/** Where the card leads (a resolve() result): the poster and the caption both open it. */
@@ -31,7 +32,7 @@
 		 * The rating badge in the poster's top-right corner: the community
 		 * score and your rating, which it opens (CardRating).
 		 */
-		rating?: { target: RatingTarget; community?: CommunityScore; quick?: boolean };
+		rating?: { target: RatingTarget; community?: CommunityScore };
 		/** More controls over the poster (a watchlist card's note button along its bottom). */
 		overlay?: Snippet;
 		/**
@@ -64,6 +65,7 @@
 		class: className
 	}: Props = $props();
 	let card = $state<HTMLElement>();
+	let link = $state<HTMLAnchorElement>();
 	let actionMenu = $state<CardActionsDialog>();
 </script>
 
@@ -127,7 +129,7 @@
 	<a
 		id={linkId}
 		{href}
-		title={tooltip}
+		bind:this={link}
 		data-card-link
 		data-sveltekit-preload-data="tap"
 		class="group/link mt-2 px-1 text-center after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
@@ -136,6 +138,7 @@
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 </div>
+{#if tooltip}<Tooltip anchor={link} text={tooltip} />{/if}
 {#if actions}
 	<CardActionsDialog bind:this={actionMenu} title={label} {poster} anchor={card} {actions} />
 {/if}

@@ -6,6 +6,12 @@ import { formatWatch } from '#lib/format.js';
 import { load } from './+page';
 import Page from './+page.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 type LoadEvent = Parameters<typeof load>[0];
 
 const show: Show = {
@@ -263,7 +269,7 @@ describe('episode page', () => {
 	it("shows TMDB's score, with no vote count to give", () => {
 		const body = html();
 		expect(body).toContain('TMDB rating 7.8 out of 10');
-		expect(body).toContain('title="TMDB rating 7.8"');
+		expect(body).toMatch(tooltip('TMDB rating 7.8'));
 		expect(body).not.toMatch(/votes/);
 		expect(html(seasonTwo.episodes?.[1] ?? null)).not.toContain('aria-label="Ratings"');
 	});
@@ -279,7 +285,7 @@ describe('episode page', () => {
 			'/shows/1396/seasons/2/episodes/1'
 		]);
 		expect(links[0][2]).toContain('aria-current="page"');
-		expect(links[0][2]).toContain('title="ABQ"');
+		expect(strip).toMatch(tooltip('ABQ'));
 	});
 
 	it("shows the episode's still on the hero, else the show's backdrop", () => {

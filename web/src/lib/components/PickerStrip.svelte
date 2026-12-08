@@ -22,6 +22,7 @@
 </script>
 
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { ClassValue } from 'svelte/elements';
 
 	interface Props {
@@ -51,6 +52,7 @@
 			list.scrollLeft = left - (list.clientWidth - chip.offsetWidth) / 2;
 		}
 	});
+	let links = $state<HTMLElement[]>([]);
 </script>
 
 <!--
@@ -72,7 +74,7 @@
 		bind:this={list}
 		class="relative -mt-1 -mb-3 flex min-w-0 [scrollbar-width:thin] gap-1.5 overflow-x-auto overscroll-x-contain p-1 pb-3"
 	>
-		{#each items as item (item.key)}
+		{#each items as item, i (item.key)}
 			<li class="shrink-0">
 				<!-- The type makes callers pass a resolve()d path; the rule can't see through props. -->
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -80,7 +82,7 @@
 					href={item.href}
 					aria-current={item.current ? 'page' : undefined}
 					aria-label={item.name}
-					title={item.title}
+					bind:this={links[i]}
 					data-sveltekit-reset="false"
 					class={[
 						'flex h-10 min-w-10 items-center justify-center rounded-md border px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums transition-colors sm:h-8 sm:min-w-8',
@@ -92,6 +94,7 @@
 				>
 					{#if item.prefix}<span class="sr-only">{item.prefix}&nbsp;</span>{/if}{item.label}
 				</a>
+				{#if item.title}<Tooltip anchor={links[i]} text={item.title} />{/if}
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</li>
 		{/each}

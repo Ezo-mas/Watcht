@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { RatingTarget } from '#lib/ratings.svelte.js';
 	import SourceMark from './SourceMark.svelte';
 	import YourRating from './YourRating.svelte';
@@ -33,6 +34,7 @@
 		if (r.votes !== undefined) text += `, from ${r.votes.toLocaleString('en')} votes`;
 		return text;
 	}
+	let sources = $state<HTMLElement[]>([]);
 </script>
 
 <!--
@@ -47,13 +49,8 @@
 <div class="flex min-h-14 flex-wrap items-center gap-x-8 gap-y-2 py-2.5 sm:min-h-16">
 	{#if ratings.length}
 		<ul aria-label="Ratings" class="flex flex-wrap items-center gap-x-8 gap-y-2">
-			{#each ratings as rating (rating.site)}
-				<li
-					class="flex items-center gap-2.5 whitespace-nowrap"
-					title={rating.votes !== undefined
-						? `${rating.votes.toLocaleString('en')} votes on ${rating.label}`
-						: `${rating.label} rating ${rating.score}`}
-				>
+			{#each ratings as rating, i (rating.site)}
+				<li class="flex items-center gap-2.5 whitespace-nowrap" bind:this={sources[i]}>
 					<SourceMark site={rating.site} tone="screen" />
 					<span class="sr-only">{spoken(rating)}</span>
 					<span
@@ -61,6 +58,12 @@
 						class="text-xl leading-none font-bold text-on-screen-accent tabular-nums"
 						>{rating.score}</span
 					>
+					<Tooltip
+						anchor={sources[i]}
+						text={rating.votes !== undefined
+							? `${rating.votes.toLocaleString('en')} votes on ${rating.label}`
+							: `${rating.label} rating ${rating.score}`}
+					/>
 				</li>
 			{/each}
 		</ul>

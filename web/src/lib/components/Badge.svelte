@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -16,10 +17,11 @@
 	}
 
 	let { tone = 'quiet', title, class: className, children }: Props = $props();
+	let badge = $state<HTMLElement>();
 </script>
 
 <span
-	{title}
+	bind:this={badge}
 	class={[
 		'inline-flex h-[1.125rem] items-center rounded-sm px-1.5 text-[0.6875rem] leading-none font-semibold whitespace-nowrap tabular-nums',
 		tone === 'accent' && 'bg-accent text-on-accent',
@@ -28,4 +30,4 @@
 		tone === 'strong' && 'bg-ink text-canvas',
 		className
 	]}>{@render children()}</span
->
+>{#if title}<Tooltip anchor={badge} text={title} />{/if}

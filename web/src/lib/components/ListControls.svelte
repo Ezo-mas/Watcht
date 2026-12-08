@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	interface Props {
 		/** What the list holds, for the names ("episodes", "seasons"). */
 		items: string;
@@ -22,6 +23,10 @@
 	// on phones, 32 px from sm.
 	const control =
 		'inline-flex h-10 shrink-0 cursor-not-allowed items-center justify-center gap-1 border border-line text-sm text-muted sm:h-8';
+	let sortButton = $state<HTMLElement>();
+	let orderButton = $state<HTMLElement>();
+	let filterInput = $state<HTMLElement>();
+	let hideButton = $state<HTMLElement>();
 </script>
 
 {#snippet chevron()}
@@ -63,7 +68,7 @@
 			aria-disabled="true"
 			aria-label="Sort {items} by number"
 			aria-describedby={later}
-			title="Sort: coming in a later update"
+			bind:this={sortButton}
 			class={[control, 'rounded-l-md px-2.5']}
 		>
 			<span
@@ -76,7 +81,7 @@
 			aria-disabled="true"
 			aria-label="Sort direction: first to last"
 			aria-describedby={later}
-			title="Sort direction: coming in a later update"
+			bind:this={orderButton}
 			class={[control, 'w-10 rounded-r-md border-l-0 sm:w-8']}
 		>
 			{@render icon('M5 2.75v10.5M2.75 11 5 13.25 7.25 11M11 13.25V2.75M8.75 5 11 2.75 13.25 5')}
@@ -95,7 +100,7 @@
 			aria-disabled="true"
 			aria-describedby={later}
 			placeholder="Filter by {field}"
-			title="Filter: coming in a later update"
+			bind:this={filterInput}
 			class="size-full min-w-0 cursor-not-allowed rounded-md border border-line bg-field pr-2.5 pl-8 text-sm text-muted placeholder:text-muted"
 		/>
 	</label>
@@ -104,7 +109,7 @@
 		aria-disabled="true"
 		aria-label="Hide watched {items}"
 		aria-describedby={later}
-		title="Hide watched: coming in a later update"
+		bind:this={hideButton}
 		class={[control, 'rounded-md px-2']}
 	>
 		{@render icon(
@@ -113,3 +118,7 @@
 		{@render chevron()}
 	</button>
 </div>
+<Tooltip anchor={sortButton} text="Sort: coming in a later update" />
+<Tooltip anchor={orderButton} text="Sort direction: coming in a later update" />
+<Tooltip anchor={filterInput} text="Filter: coming in a later update" />
+<Tooltip anchor={hideButton} text="Hide watched: coming in a later update" />

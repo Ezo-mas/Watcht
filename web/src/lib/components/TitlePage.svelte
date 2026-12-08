@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { Snippet } from 'svelte';
 	import type { TitleLink } from '#lib/media.js';
 	import type { RatingTarget } from '#lib/ratings.svelte.js';
@@ -210,6 +211,7 @@
 			window.removeEventListener('resize', onresize);
 		};
 	});
+	let arrows = $state<Record<string, HTMLElement>>({});
 </script>
 
 <svelte:window bind:innerHeight={viewportHeight} />
@@ -408,7 +410,7 @@
 	<a
 		href={link.href}
 		aria-label={link.label}
-		title={link.label}
+		bind:this={arrows[side]}
 		data-sveltekit-preload-data="tap"
 		class="grid size-10 shrink-0 place-items-center rounded-full border border-on-screen/20 bg-screen/60 text-on-screen backdrop-blur-sm transition-colors hover:bg-screen/85 focus-visible:-outline-offset-4 focus-visible:outline-on-screen-accent sm:size-11"
 	>
@@ -424,5 +426,6 @@
 			><path d={side === 'prev' ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5'} /></svg
 		>
 	</a>
+	<Tooltip anchor={arrows[side]} text={link.label} />
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}

@@ -6,6 +6,12 @@ import { formatDay, formatWatch } from '#lib/format.js';
 import { load } from './+page';
 import Page from './+page.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 type LoadEvent = Parameters<typeof load>[0];
 
 function event(id: string, fetchFn: typeof fetch): LoadEvent {
@@ -286,11 +292,13 @@ describe('movie page', () => {
 			body.indexOf('</ul>', body.indexOf('aria-label="Ratings"'))
 		);
 		expect(band).toContain('TMDB rating 8.3 out of 10, from 29,114 votes');
-		expect(band).toContain('title="29,114 votes on TMDB"');
+		expect(band).toMatch(tooltip('29,114 votes on TMDB'));
 		expect(band).toMatch(/aria-hidden="true"[^>]*>8\.3<\/span>/);
 		expect(band).not.toContain('/ 10');
 		// Votes only in the tooltip and the screen-reader text, not on screen.
-		const visible = band.replace(/<span class="sr-only">[^<]*<\/span>/g, '');
+		const visible = band
+			.replace(/<span class="sr-only">[^<]*<\/span>/g, '')
+			.replace(/<div[^>]*role="tooltip"[^>]*>.*?<\/div>/g, '');
 		expect(visible).not.toMatch(/>[^<]*votes/);
 		expect(body).not.toContain('All stats');
 	});

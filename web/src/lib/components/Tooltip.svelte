@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	export const tooltipSurface =
+		'inset-auto m-0 w-max max-w-60 rounded-md bg-tooltip px-2.5 py-1.5 text-xs leading-snug text-on-tooltip shadow-lg';
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { coveredTop, outOfView, placeNear } from '#lib/anchor.js';
@@ -129,7 +134,7 @@
 	aria-hidden={id ? undefined : 'true'}
 	onpointerenter={() => clearTimeout(hideTimer)}
 	onpointerleave={hideSoon}
-	class="inset-auto m-0 w-max max-w-60 rounded-md bg-ink px-2.5 py-1.5 text-xs leading-snug text-canvas shadow-lg"
+	class={tooltipSurface}
 >
 	{#if children}{@render children()}{:else}{text}{/if}
 </div>

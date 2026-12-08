@@ -21,6 +21,9 @@
 	--color-surface: #fbfcfa;
 	--color-raised: #e2e9e0;
 	--color-field: #f5f8f3;
+	/* Hover tooltips use the same charcoal and light grey in both themes. */
+	--color-tooltip: #303030;
+	--color-on-tooltip: #e0e0e0;
 	/* Hairlines between areas; field borders (3:1 against surface). */
 	--color-line: #d2dccf;
 	--color-line-strong: #76877a;

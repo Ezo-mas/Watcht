@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { ClassValue } from 'svelte/elements';
 	import type { WatchlistKind } from '#lib/api/types.js';
 	import WatchlistButton from './WatchlistButton.svelte';
@@ -13,6 +14,7 @@
 	} = $props();
 
 	const id = $props.id();
+	let placeholders = $state<Record<string, HTMLElement>>({});
 </script>
 
 <div class={['flex flex-col gap-2', className]}>
@@ -34,7 +36,7 @@
 		type="button"
 		aria-disabled="true"
 		aria-describedby="{id}-later"
-		title="{label}: coming in a later update"
+		bind:this={placeholders[label]}
 		class="inline-flex h-10 w-full cursor-not-allowed items-center gap-2.5 rounded-md border border-line px-4 text-sm font-medium text-muted opacity-60"
 	>
 		<svg
@@ -49,4 +51,5 @@
 		>
 		{label}
 	</button>
+	<Tooltip anchor={placeholders[label]} text="{label}: coming in a later update" />
 {/snippet}
