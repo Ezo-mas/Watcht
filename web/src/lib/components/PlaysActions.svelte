@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import { ApiError } from '#lib/api/client.js';
 	import { removeWatch } from '#lib/api/tracking.js';
-	import type { MarkResult, MarkWhen, Watch } from '#lib/api/types.js';
+	import type { MarkResult, MarkWhen, Watch, WatchlistKind } from '#lib/api/types.js';
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
 	import { formatWatch } from '#lib/format.js';
 	import { latestOnly } from '#lib/latest.js';
@@ -32,6 +32,7 @@
 		/** Records a play. */
 		mark: (when: MarkWhen) => Promise<MarkResult>;
 		removeAll: () => Promise<{ removed: number }>;
+		watchlist?: { kind: WatchlistKind; tmdbId: number; title: string };
 	}
 
 	let {
@@ -43,7 +44,8 @@
 		watchesError,
 		load,
 		mark: record,
-		removeAll
+		removeAll,
+		watchlist
 	}: Props = $props();
 
 	// The page's list until a mark or removal reloads it; null while it
@@ -203,5 +205,5 @@
 		</div>
 	{/if}
 
-	<PlaceholderActions class="mt-4" />
+	<PlaceholderActions class="mt-4" {watchlist} />
 </section>

@@ -58,7 +58,12 @@ func (s *Service) MarkMovie(ctx context.Context, userID int64, tmdbID int, w Whe
 			return err
 		}
 		res, err = s.recordManual(ctx, q, Event{UserID: userID, MovieID: m.ID, WatchedAt: at, DateOnly: w.ReleaseDate})
-		return err
+		if err != nil {
+			return err
+		}
+		// Manual movie marks consume the saved title, in the same transaction
+		// as the watch. Shows stay on the watchlist until removed explicitly.
+		return q.DeleteWatchlistItem(ctx, sqlc.DeleteWatchlistItemParams{UserID: userID, MovieTmdbID: int64(tmdbID)})
 	})
 	return res, err
 }

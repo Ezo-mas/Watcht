@@ -230,3 +230,40 @@ export interface HistoryPage {
 	/** Pass to historyPage for the next page; null on the last page. */
 	next_cursor: string | null;
 }
+
+export type WatchlistKind = 'movie' | 'show';
+
+/** One movie or show saved by the signed-in user, ordered by rank then id. */
+export interface WatchlistItem {
+	id: number;
+	kind: WatchlistKind;
+	tmdb_id: number;
+	title: string;
+	poster_path: string;
+	poster_url: string;
+	release_date: string;
+	vote_average: number;
+	notes: string;
+	rank: number;
+	added_at: string;
+}
+
+export interface WatchlistPage {
+	items: WatchlistItem[];
+	next_offset: number | null;
+}
+
+/** GET /api/v1/watchlist's sort: your order (rank), date added, release date, title, TMDB score. */
+export type WatchlistSort = 'rank' | 'added' | 'release' | 'title' | 'score';
+export type SortOrder = 'asc' | 'desc';
+
+export interface WatchlistView {
+	sort: WatchlistSort;
+	order: SortOrder;
+}
+
+/** A title on the watchlist, as PUT /api/v1/watchlist/order names it. */
+export interface WatchlistRef {
+	kind: WatchlistKind;
+	tmdb_id: number;
+}

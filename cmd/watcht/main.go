@@ -106,12 +106,14 @@ func serve(stderr io.Writer) int {
 
 	authService := auth.New(database, auth.Options{Logger: logger})
 	queue, catalogService, tmdbClient := buildJobs(database, logger, authService, cfg.TMDBToken, cfg.TMDBBaseURL)
+	trackingService := tracking.New(database, tracking.Options{})
 	deps := httpapi.Deps{
 		Logger:         logger,
 		WebUI:          webui.Handler(webui.Dist()),
 		Health:         database.Ping,
 		Auth:           authService,
-		Tracking:       tracking.New(database, tracking.Options{}),
+		Tracking:       trackingService,
+		Watchlist:      trackingService,
 		Catalog:        catalogService,
 		Search:         tmdbClient,
 		BaseOrigin:     cfg.BaseOrigin(),

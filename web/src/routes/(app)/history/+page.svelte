@@ -19,6 +19,8 @@
 	import StripRating from '#lib/components/StripRating.svelte';
 	import StripWatchlist from '#lib/components/StripWatchlist.svelte';
 	import WatchedCheck from '#lib/components/WatchedCheck.svelte';
+	import WatchlistButton from '#lib/components/WatchlistButton.svelte';
+	import ListChooser from '#lib/components/ListChooser.svelte';
 	import { errorMessage, trackingMessages } from '#lib/errors.js';
 	import { formatWatch } from '#lib/format.js';
 	import { dayHeading, dayTotal, groupByDay, insertEntry } from '#lib/history.js';
@@ -27,10 +29,12 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { sourceLabel } from '#lib/watched.js';
 	import { browserTimeZone, releaseOption, type ReleaseOption } from '#lib/when.js';
+	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
 	import type { PageProps } from './$types';
 	import HistoryToolbar from './HistoryToolbar.svelte';
 
 	let { data }: PageProps = $props();
+	const watchlist = useWatchlist();
 
 	// The first page from the load, then each further page appended.
 	let entries = $derived(data.history.entries);
@@ -155,11 +159,14 @@
 	/** Marks it watched again; "" when done, else the message for the menu. */
 	async function addPlay(entry: HistoryEntry, when: MarkWhen): Promise<string> {
 		let res: MarkResult;
+		const account = watchlist.generation;
+		const requestedAt = watchlistRevision();
 		try {
 			const ep = entry.episode;
 			res = ep
 				? await markEpisode(ep.tmdb_id, when)
 				: await markMovie(entry.movie?.tmdb_id ?? 0, when);
+			if (entry.movie) watchlist.movieMarked(entry.movie.tmdb_id, account, requestedAt);
 		} catch (e) {
 			return errorMessage(e, trackingMessages);
 		}
@@ -309,8 +316,31 @@
 									onremoveall={() => removeAll(entry)}
 									onadd={(w) => addPlay(entry, w)}
 								/>
-								<StripWatchlist />
+								<StripWatchlist
+									target={ep
+										? { kind: 'show', tmdbId: ep.show.tmdb_id, title: ep.show.name }
+										: { kind: 'movie', tmdbId: entry.movie!.tmdb_id, title }}
+								/>
 								{#if rating}<StripRating {rating} />{/if}
+							{/snippet}
+							{#snippet actions(close)}
+								<Button
+									variant="quiet"
+									onclick={() => {
+										close();
+										document.getElementById(`check-${entry.id}`)?.click();
+									}}>Watch history actions</Button
+								>
+								<WatchlistButton
+									kind={ep ? 'show' : 'movie'}
+									tmdbId={ep ? ep.show.tmdb_id : entry.movie!.tmdb_id}
+									title={ep ? ep.show.name : title}
+								/>
+								<ListChooser
+									kind={ep ? 'show' : 'movie'}
+									tmdbId={ep ? ep.show.tmdb_id : entry.movie!.tmdb_id}
+									title={ep ? ep.show.name : title}
+								/>
 							{/snippet}
 						</PosterCard>
 					</li>

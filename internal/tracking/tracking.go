@@ -78,6 +78,11 @@ type Event struct {
 	// SourceEventID is the source's own ID for the event. Empty for manual
 	// marks, required for every other source.
 	SourceEventID string
+	// Scrobble marks a live play reported by a media server's webhook, as
+	// opposed to history from an import (including a Jellyfin or Plex
+	// history import, which shares their source). A scrobbled movie leaves
+	// the user's watchlist. Only Jellyfin and Plex events can be scrobbles.
+	Scrobble bool
 	// Payload is the event as the source sent it. Optional; must be valid
 	// JSON when set.
 	Payload json.RawMessage
@@ -131,7 +136,9 @@ func New(d *db.DB, opts Options) *Service {
 }
 
 // Record stores a watch event, applying source idempotency and dedupe in one
-// write transaction. The watch time is stored to the whole second.
+// write transaction. The watch time is stored to the whole second. A movie
+// scrobble (see Event.Scrobble) also removes the movie from the user's
+// watchlist in that transaction.
 func (s *Service) Record(ctx context.Context, e Event) (Result, error) {
 	if err := s.validate(e); err != nil {
 		return Result{}, err
@@ -188,6 +195,16 @@ func (s *Service) record(ctx context.Context, q *sqlc.Queries, e Event) (Result,
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("insert watch event: %w", err)
+	}
+	// A media server scrobble of a movie consumes the saved title, like a
+	// manual mark, also when it merges into an earlier watch. Imports bring
+	// their own watchlist, and shows stay saved until removed (maintainer
+	// decision, 2026-12-06). A re-delivered event, returned above as a
+	// duplicate, doesn't remove a title saved again since.
+	if e.Scrobble && e.MovieID != 0 {
+		if err := q.DeleteWatchlistMovie(ctx, sqlc.DeleteWatchlistMovieParams{UserID: e.UserID, MovieID: nullID(e.MovieID)}); err != nil {
+			return Result{}, fmt.Errorf("remove from watchlist: %w", err)
+		}
 	}
 	return Result{ID: id, WatchedAt: watchedAt, WatchedOn: watchedOn, MergedInto: kept}, nil
 }
@@ -305,6 +322,8 @@ func (s *Service) validate(e Event) error {
 		return fmt.Errorf("%w: watch time out of range", ErrInvalid)
 	case !e.Source.valid():
 		return fmt.Errorf("%w: unknown source", ErrInvalid)
+	case e.Scrobble && e.Source != SourceJellyfin && e.Source != SourcePlex:
+		return fmt.Errorf("%w: only Jellyfin and Plex events can be scrobbles", ErrInvalid)
 	case (e.Source == SourceManual) != (e.SourceEventID == ""):
 		return fmt.Errorf("%w: a source event ID is required for every source but manual, and only for those", ErrInvalid)
 	case len(e.Payload) > 0 && !json.Valid(e.Payload):

@@ -11,9 +11,11 @@
 	import { formatDay } from '#lib/format.js';
 	import { formatRuntime, formatScore, languageName, titleLinks, yearOf } from '#lib/media.js';
 	import { releaseOption } from '#lib/when.js';
+	import { useWatchlist, watchlistRevision } from '#lib/watchlist.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const watchlist = useWatchlist();
 	const movie = $derived(data.movie);
 
 	const score = $derived(formatScore(movie.vote_average, movie.vote_count));
@@ -80,8 +82,15 @@
 				watches={data.watches}
 				watchesError={data.watchesError}
 				load={() => movieWatches(id)}
-				mark={(when) => markMovie(id, when)}
+				mark={async (when) => {
+					const account = watchlist.generation;
+					const requestedAt = watchlistRevision();
+					const result = await markMovie(id, when);
+					watchlist.movieMarked(id, account, requestedAt);
+					return result;
+				}}
 				removeAll={() => removeMovieWatches(id)}
+				watchlist={{ kind: 'movie', tmdbId: id, title: movie.title }}
 			/>
 		{/key}
 	{/snippet}

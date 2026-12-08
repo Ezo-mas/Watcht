@@ -165,3 +165,13 @@ type WatchEvent struct {
 	CreatedAt     string
 	WatchedOn     sql.NullString
 }
+
+type WatchlistItem struct {
+	ID      int64
+	UserID  int64
+	MovieID sql.NullInt64
+	ShowID  sql.NullInt64
+	Rank    int64
+	Notes   string
+	AddedAt string
+}

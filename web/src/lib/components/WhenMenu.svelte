@@ -6,6 +6,7 @@
 	import { keepIt, menuItem, trashIcon } from './MenuPopover.svelte';
 	import WhenChoices from './WhenChoices.svelte';
 	import RemoveAllPlays from './RemoveAllPlays.svelte';
+	import Tooltip from './Tooltip.svelte';
 
 	interface Props {
 		/** The trigger's accessible name ("More ways to mark The Matrix watched"). */
@@ -44,7 +45,12 @@
 		 * which opens the when-choice itself (DESIGN.md, Poster cards).
 		 */
 		trigger?: Snippet;
-		/** The trigger's tooltip. */
+		/**
+		 * The trigger's tooltip: a usable card check's (a `trigger` snippet)
+		 * is the cards' own tooltip, shown on hover and keyboard focus; others
+		 * (and an off check's reason, also its description) use the native
+		 * title.
+		 */
 		title?: string;
 		/**
 		 * Can't be used now (the reason is the trigger's description and
@@ -91,6 +97,7 @@
 	// (WhenChoices, which the history card's menu shares).
 
 	const id = $props.id();
+	const richTip = $derived(!!content && !!title && !off);
 	let open = $state(false);
 	let adding = $state(false);
 	let root = $state<HTMLElement>();
@@ -175,6 +182,8 @@
 
 <svelte:document {onpointerdown} />
 
+{#if richTip}<Tooltip anchor={trigger} text={title} />{/if}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div bind:this={root} class="relative flex" {onkeydown} {onfocusout}>
 	<button
@@ -188,7 +197,7 @@
 		aria-controls="{id}-when"
 		aria-busy={working || undefined}
 		aria-disabled={off ? 'true' : undefined}
-		{title}
+		title={richTip ? undefined : title}
 		disabled={busy}
 		onclick={toggle}
 		class={['grid place-items-center transition-colors disabled:cursor-not-allowed', className]}

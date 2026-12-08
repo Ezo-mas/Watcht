@@ -24,6 +24,7 @@
 	// History is in the header's nav from sm up, so only phones list it here.
 	const links = $derived([
 		{ href: resolve('/(app)/history'), label: 'History', phoneOnly: true },
+		{ href: resolve('/(app)/watchlist'), label: 'Watchlist', phoneOnly: true },
 		{ href: resolve('/(app)/settings'), label: 'Settings' },
 		...(user.is_admin ? [{ href: resolve('/(app)/admin/users'), label: 'Users' }] : []),
 		{ href: resolve('/(app)/about'), label: 'About' }

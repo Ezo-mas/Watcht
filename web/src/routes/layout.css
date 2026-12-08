@@ -49,6 +49,7 @@
 	--color-watched-part: #2c4428;
 	--color-on-watched-part: #a3c48f;
 	--color-listed: #2b6f86;
+	--color-on-listed: #ffffff;
 	/* TMDB's logo: their rules allow pure black or white (or brand colours). */
 	--color-tmdb-logo: #000000;
 	/*
@@ -89,6 +90,7 @@
 		--color-watched-part: #435941;
 		--color-on-watched-part: #b5d3a1;
 		--color-listed: #8cc7d9;
+		--color-on-listed: #0e1712;
 		--color-tmdb-logo: #ffffff;
 		--color-strip: #223428;
 	}
@@ -111,6 +113,17 @@
 		html {
 			scroll-behavior: smooth;
 		}
+	}
+
+	/*
+	 * Tailwind's preflight gives buttons the default arrow; anything that
+	 * acts on a click shows the hand. Off or inert controls keep the arrow
+	 * (placeholders add not-allowed themselves), and a utility on the
+	 * control (cursor-wait, cursor-grab) still wins.
+	 */
+	button:not(:disabled, [aria-disabled='true']),
+	[role='button']:not([aria-disabled='true']) {
+		cursor: pointer;
 	}
 
 	/* One focus ring for every control, shown for keyboard focus. */

@@ -226,11 +226,16 @@ describe('movie page', () => {
 		expect(buttons(body).some((b) => b.text === 'Try again')).toBe(true);
 	});
 
-	it('shows watchlist, rating, and where to watch as placeholders in the action column', () => {
-		const later = buttons(html()).filter(
+	it('loads watchlist membership while rating and where to watch remain placeholders', () => {
+		const rendered = buttons(html());
+		const watchlist = rendered.find((b) => b.text === 'Loading watchlist…');
+		expect(watchlist?.tag).toContain('aria-busy="true"');
+		expect(watchlist?.tag).toContain('aria-label="Loading watchlist for The Matrix"');
+		const later = rendered.filter(
 			(b) => b.tag.includes('aria-disabled="true"') && !b.tag.includes('aria-label=')
 		);
-		expect(later.map((b) => b.text)).toEqual(['Add to watchlist', 'Rate it', 'Where to watch']);
+		expect(later.map((b) => b.text)).toEqual(['+ New list', 'Rate it', 'Where to watch']);
+		expect(rendered.find((b) => b.text === 'Add to list')?.tag).not.toContain('aria-disabled');
 		for (const b of later) expect(b.tag).toMatch(/aria-describedby="[^"]+-later"/);
 	});
 
