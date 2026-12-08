@@ -8,6 +8,9 @@ export function createLookupBatch<K, V>(
 		reject: (error: unknown) => void;
 	}[] = [];
 	return (kind: K, id: number): Promise<V> => {
+		// The API refuses a whole request for one bad ID; fail only that title.
+		if (!Number.isSafeInteger(id) || id <= 0)
+			return Promise.reject(new Error(`Invalid TMDB ID: ${id}`));
 		const result = new Promise<V>((resolve, reject) => {
 			pending.push({ target: { kind, id }, resolve, reject });
 		});
