@@ -16,7 +16,7 @@ The UI favours information density and workflow speed, in the spirit of classic 
 
 ## Status
 
-watcht is being rewritten from scratch: the original Next.js + PostgreSQL prototype is being replaced by a Go server with a SvelteKit frontend and SQLite storage. Accounts work (first-run setup, sign-in, household users, API tokens); tracking films and shows comes in the next milestones, so there's nothing to track yet.
+The Go and SvelteKit rewrite supports household accounts, TMDB search, watch history, and a movie and show watchlist. You can rate movies, shows, and episodes from 1 to 10 on their detail pages and browse your scores on the Ratings page.
 
 The full plan, including architecture, schema, and milestones, is in [docs/rewrite-plan.md](docs/rewrite-plan.md).
 

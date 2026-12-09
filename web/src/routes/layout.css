@@ -21,6 +21,9 @@
 	--color-surface: #fbfcfa;
 	--color-raised: #e2e9e0;
 	--color-field: #f5f8f3;
+	/* Hover tooltips use the same charcoal and light grey in both themes. */
+	--color-tooltip: #303030;
+	--color-on-tooltip: #e0e0e0;
 	/* Hairlines between areas; field borders (3:1 against surface). */
 	--color-line: #d2dccf;
 	--color-line-strong: #76877a;
@@ -50,6 +53,8 @@
 	--color-on-watched-part: #a3c48f;
 	--color-listed: #2b6f86;
 	--color-on-listed: #ffffff;
+	/* Your rating: filled stars and the large score on page surfaces (amber; 3:1 on canvas, surface, raised). */
+	--color-rated: #b47700;
 	/* TMDB's logo: their rules allow pure black or white (or brand colours). */
 	--color-tmdb-logo: #000000;
 	/*
@@ -60,6 +65,8 @@
 	--color-on-screen: #f1f5f1;
 	--color-on-screen-muted: #c3d0c5;
 	--color-on-screen-accent: #eb8f55;
+	/* Your rating's filled stars on the hero and the card strip (gold, apart from TMDB's orange). */
+	--color-on-screen-rated: #f2bb4b;
 	/*
 	 * The poster card's action bar: dark in both themes, with the screen's
 	 * text colours on it; lifted off the canvas in dark.
@@ -91,6 +98,7 @@
 		--color-on-watched-part: #b5d3a1;
 		--color-listed: #8cc7d9;
 		--color-on-listed: #0e1712;
+		--color-rated: #f0b84c;
 		--color-tmdb-logo: #ffffff;
 		--color-strip: #223428;
 	}

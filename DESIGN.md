@@ -57,14 +57,18 @@ Pine and sage neutrals with a burnt orange accent. Both themes follow
 | `watched-part` | `#2c4428` | `#435941` | A partly watched check on the strip (a season card): a sage tint fill |
 | `on-watched-part` | `#a3c48f` | `#b5d3a1` | The check icon on `watched-part`: a light sage, since the strip is dark in both themes |
 | `listed` | `#2b6f86` | `#8cc7d9` | On the watchlist: title button text/tint, filled card bookmark and list squares |
+| `rated` | `#b47700` | `#f0b84c` | Your rating on page surfaces: filled stars (dialog, the title page's rate button), your score on card badges, pressed score chips and the large score in the rating dialog. UI and large text only |
 | `on-listed` | `#ffffff` | `#0e1712` | Icon on a filled `listed` square (the card strip is dark in both themes) |
 | `tmdb-logo` | `#000000` | `#ffffff` | Fill of TMDB's logo mask only (see Footer and attribution) |
 | `strip` | `#14201a` | `#223428` | The poster card's action bar: dark in both themes, lifted off the canvas in dark |
+| `tooltip` / `on-tooltip` | `#303030` / `#e0e0e0` | same | Charcoal and light grey for custom tooltips in both themes |
 
 **The screen.** The title hero is dark in both themes, so artwork and the
 title over it look the same either way: `screen` `#0e1712`, `on-screen`
 `#f1f5f1`, `on-screen-muted` `#c3d0c5`, `on-screen-accent` `#eb8f55`.
-These don't switch with the theme. In dark the hero fades into the canvas;
+Your rating's gold on the screen and the strip is `on-screen-rated`
+`#f2bb4b`, kept apart from TMDB's orange score beside it. These don't
+switch with the theme. In dark the hero fades into the canvas;
 in light it ends in a hard edge that the poster overlaps. The theme's
 focus ring isn't tuned for the screen, so anything focusable on it (the
 breadcrumb pill's links on season and episode pages) draws its ring in
@@ -94,6 +98,9 @@ Contrast (WCAG 2.1; AA is 4.5 for text, 3 for UI and large text):
 | on-screen on the breadcrumb pill (`screen` at 70%), over pure white | 6.2 | same |
 | Hero over a pure white backdrop (the bottom fade), sampled at 1440 (390): title (on-screen) at its top edge / base; year (on-screen-muted); score (on-screen-accent); TMDB mark (on-screen) | 5.2 / 7.2 (5.2); 3.6 (3.4); 4.4 (4.3); 10.2 | same |
 | canvas on ink (the `strong` badge) | 14.8 | 15.5 |
+| rated on canvas / surface / raised (UI and large text) | 3.3 / 3.7 / 3.0 | 10.1 / 9.3 / 8.3 |
+| rated star on the pressed chip (15% accent tint) | 3.1 | 7.5 |
+| on-screen-rated on screen / strip (light) / strip (dark) | 10.4 / 9.6 / 7.5 | same |
 | watched fill on strip (UI); surface (the check) on watched | 3.3; 4.9 | 5.5; 6.9 |
 | watched-hover on strip; surface (the check) on watched-hover | 2.5; 6.6 | 4.0; 5.1 |
 | Card check, not watched: on-screen-muted (the check) on strip | 10.5 | 8.3 |
@@ -185,12 +192,12 @@ Season and episode pages).
 │ ┌──────┐                                                           │
 │ │      │   Title 1999                                              │
 ├─│poster│───────────────────────────────────────────────────────────┤
-│ │ 2:3  │   [TMDB] 8.3                                              │ ratings band
+│ │ 2:3  │   [TMDB] 8.3 │ [YOU] (★ 8 Great)                       │ ratings band
 ├─│      │───────────────────────────────────────────────────────────┤
 │ │      │   LABEL value  LABEL value …   (Facts)  │[✓ 2 plays    | + ]│
 │ └──────┘   Tagline, italic, muted               │[  6 Nov, 22:31|  ]│
 │ OVERVIEW →  Overview, max 72ch                  │[Add to watchlist ]│
-│ STATS    →                                      │[Rate it          ]│
+│ STATS    →                                      │[Add to list      ]│
 │ PEOPLE   →                                      │[Where to watch   ]│
 │ …           Stats / People / Videos (movie)                         │
 │ [IMDb][TMDB] as wide as the overview and actions together           │
@@ -244,6 +251,27 @@ Season and episode pages).
   vote count: its tooltip is "TMDB rating 7.8", and screen readers hear
   "TMDB rating 7.8 out of 10". Seasons show the mean of positive
   episode scores, to one decimal; no band when none are rated.
+  - *Your rating* (`YourRating`; movies, shows, episodes; maintainer
+    decisions, 2026-12-06 and 2026-12-07): after the sources, past a
+    thin divider (`on-screen` 25%, from `sm`), a "YOU" mark in
+    `on-screen-rated` (the TMDB mark's outlined pill, so it reads as one
+    more source), then one compact pill button (40 px, `on-screen` 25%
+    border, a lift on hover and while open): a gold star, the score and
+    its word ("**8** Great": the number 20 px bold in `on-screen-rated`,
+    the word 14 px `on-screen-muted`), or an outline star and "Rate"
+    before you rate ("Loading…" / "Couldn't load" with a "Try again"
+    beside it, claiming nothing). No star line in the band. The button
+    opens the rating menu as a small popover **above** it (`MenuPopover`
+    with `prefer="above"`, 304 px; below only when there's no room),
+    focus on its stars, with the same contents as the rating dialog (see
+    Ratings). Saving closes it and focus returns to the button. Removing
+    is the menu's "Remove rating" row (or Delete on the stars), at once,
+    with no confirm; its toast offers Undo (see Ratings). Saving and
+    removing are toasts ("Rated The Matrix 8/10.", "Removed your rating
+    for The Matrix." with Undo). The band shows when there's a source or
+    something to rate, so a title without TMDB votes still has your
+    button. Seasons and All episodes have none (there are no season
+    ratings).
 - **Poster column** (`aside`): the poster (`rounded-md`, a soft shadow),
   the section list, and the link icons. From `sm` it spans every row of
   the body but the last section's and is sticky, so it stays in view down
@@ -325,8 +353,10 @@ Season and episode pages).
     watchlist", switching to "Remove from watchlist…" on hover and
     keyboard focus, and a click opens the confirm ("Remove The Matrix
     from your watchlist?", Remove / Cancel). Focus stays on the button
-    both ways. The list chooser's Watchlist row offers the same. "Rate it" and "Where to watch"
-    remain deliberate placeholders. Episode/season-specific watchlist
+    both ways. The list chooser's Watchlist row offers the same. Your
+    rating isn't here: it's the rating button in the ratings band
+    (maintainer decisions, 2026-12-06 and 2026-12-07; see Ratings). "Where to watch" remains a
+    deliberate placeholder. Episode/season-specific watchlist
     placeholders stay inert: this slice stores movies and shows only.
 - **Plays menu** (`PlaysButton`, on the shared `MenuPopover` shell; see
   The watched check's tooltip and menu for its behaviour): 288 px, no
@@ -642,8 +672,8 @@ with a soft shadow.
   focusable with `aria-disabled="true"`, a name for what they will do,
   and a tooltip plus accessible description saying "Coming in a later
   update". No made-up data (counts, options) in or next to them. Used by
-  the history toolbar, the action columns' rating and where-to-watch
-  buttons, the episode and season
+  the history toolbar, the action columns' where-to-watch button, the
+  Ratings page's Seasons filter, the episode and season
   cards' watchlist button, the list chooser's "New list", the watchlist's
   future filter and search controls, the progress menu's "Rewatch" and "Drop", the list controls over the season grid and episode
   lists, and the title page's section filters
@@ -702,10 +732,11 @@ with a soft shadow.
     hidden from the keyboard and screen readers, since the title is the
     same link), and the cards' `strip` bar joined under it (see Poster
     cards: no padding, the check flush in the bottom-left corner): the
-    watched check, the watchlist placeholder, and on the right TMDB's
-    score as the heart and percentage (`tmdbPercent`), when there is
-    one. No chevron (after Trakt's cards). Controls are the bar's full
-    height and square, 40 px on phones and 32 px from `sm`.
+    watched check and the watchlist placeholder. The rating badge sits
+    over the still's top-right corner (see Poster cards: TMDB's episode
+    score and your rating of the episode, see Ratings). No chevron
+    (after Trakt's cards). Controls are the bar's full height and
+    square, 44 px on phones and 40 px from `sm`.
   - *Watched check* (without the watched episodes loaded, there's none),
     two states: unwatched, a check in `on-screen-muted` on the bar that
     fills sage on hover. It opens the when-choice itself ("Mark S01E02
@@ -745,13 +776,23 @@ After classic Trakt's history grid. Used by `/history` and a show's
 Seasons; the watchlist (slice 3) and dashboard (slice 5) reuse it. The
 episode cards (Rows) and the Recent episodes placeholders share its bar.
 
+A title's card is one shared structure, `TitleCard` (maintainer
+decision, 2026-12-07): history, the watchlist, and the Ratings page all
+use it, so every card has the same actions: the rating badge on the
+poster, the watched check and the watchlist buttons in the bar, and the
+same long-press actions on touch. History passes its own check (it knows
+the watch); elsewhere the check is the neutral "Mark as watched"
+(`CardMark`: the when-choice, then a toast; a movie marked from the
+watchlist leaves it). The watchlist adds its note button over the
+poster (`overlay`). No ⋯ overflow menu on any card.
+
 ```
 ┌──────────┐
-│[Plex]    │  poster 2:3; source chip top left (not for manual marks)
+│[Plex] 8.3│  poster 2:3; source chip top left (not for manual marks);
+│        8 │  rating badge top right: community score over your slot
 │  poster  │
-│          │
 ├──────────┤
-│✓ ≡   ♥67%│  bar on `strip`: the check flush in the corner, rating right
+│✓ ≡       │  bar on `strip`: the check flush in the corner
 └──────────┘
 S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
 3 Nov 2026, 02:18  12 px `muted`, tabular, one line
@@ -761,9 +802,8 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
   `repeat(auto-fill, minmax(10.5rem, 1fr))` (`gap-x-4 gap-y-6`): 6 columns
   of 192 px in the 1280 px column, 166 px each on a 375 px phone.
   Left-aligned; a short day leaves the rest of the row empty.
-- **Same height.** The title and the date are one line each, cut with an
-  ellipsis; the full title is in the title line's `title` tooltip and in
-  the link's accessible name, so every card in a row lines up.
+- **Same height.** Titles and dates can truncate visually to keep the
+  grid aligned. The link's accessible name includes the full title.
 - **One link per card.** The caption is the link; its `::after` stretches
   over the whole card, so the poster opens it too. The bar sits above it
   (`z-10`), so its buttons are never inside the link. Keyboard focus on
@@ -774,8 +814,9 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
 - **Bar** (`strip`, joined to the poster; `stripBar` and the control
   classes in `#lib/strip.js`), after Trakt's (maintainer decision,
   2026-11-09): no padding and no inner tiles. It's as tall as its
-  controls, 40 px on phones and 32 px from `sm`, its bottom corners the
-  card's (`rounded-b-sm`). Every control fills its full height with
+  controls, 44 px on phones and 40 px from `sm`, with 20 px icons. The
+  bar uses the card's bottom corners (`rounded-b-sm`). Every control
+  fills its full height with
   square corners, directly on the bar; the watched check sits flush
   against the card's left and bottom edges, its bottom-left corner
   rounded to match. Focus rings are drawn inset (see The screen). No
@@ -809,34 +850,71 @@ S04E05 Mercy Mi…   caption, centred, one line: 15 px 600, code in accent-text
     title is listed it's gone (focus that was on it moves to the list
     button), and the list square fills `listed` with an `on-listed` icon.
     While membership is loading or failed, the bookmark stays (loading or
-    retry), so nothing is claimed. Unlisted icons use `on-screen-muted`.
-    The list button's tooltip is its description: "On **1** list", a
-    hairline, and the list names ("Watchlist"; custom lists later), or
+    retry), so nothing is claimed. Unlisted icons use `on-screen-muted`
+    at rest and fill with `listed` on hover. The list button's tooltip
+    describes its lists: "On **1** list", a hairline, and the list names
+    ("Watchlist"; custom lists later), or
     "Not on any list". History episode cards target their parent show,
     named explicitly. Season/episode-specific placeholders stay greyed
     out until those targets are supported.
-  - Rating (`StripRating`): a filled heart in `on-screen-accent` and
-    TMDB's vote average as a percentage (`tmdbPercent`, 12 px 600
-    `on-screen`), 8 px from the right edge, labelled "TMDB rating 67%"
-    for screen readers. Display only; hidden with no votes.
+  No rating in the bar: it's the badge on the poster (below).
+- **Rating badge** (`CardRating`, `badgeView` in `#lib/card-rating.js`;
+  maintainer decision, 2026-12-07): over the poster's top-right corner
+  (6 px in), a rounded (`rounded-lg`) badge in the screen's chip style
+  (`screen` at 80%, 20% white border, a light blur and shadow), 12 px
+  bold, tabular, two 20 px slots stacked:
+  - *Community score* on top: today TMDB's vote average, one decimal
+    ("8.3", `on-screen`), labelled TMDB in the name and tooltip. The slot
+    is generic (`community: {value, source}`): it's meant to become an
+    average across sources later, not one more site's number
+    (maintainer decision, 2026-12-07). Left out when the score is 0.
+  - *Your slot* under it, past a hairline: your number in
+    `on-screen-rated`. Before you rate, the badge shows only the
+    community score at rest. Hovering the badge or focusing it with the
+    keyboard reveals "Rate" (11 px `on-screen-muted`) in the lower
+    slot. On hover it slides into place. The row stays visible while
+    the picker is open. If there's no community score, "Rate" is
+    visible at rest.
+
+  Community first, yours second: it reads in the same order as the
+  ratings band (sources, then YOU), and your slot stays in the same
+  place whether or not the community score is there. The badge is one
+  button (a 6 px larger hit area, `aria-haspopup="dialog"`): a click,
+  tap, or Enter opens your rating (the rating dialog, see Ratings). Its
+  name says both ("TMDB score 8.3. Your rating: 8 out of 10, Great.
+  Change your rating of The Matrix", "TMDB score 7.7. Rate The Matrix",
+  "Rate The Matrix" without a score); its tooltip has a line per slot
+  ("TMDB 8.3", "Your rating 8, Great", or "Rate it"). The stars are
+  inside the picker. Each card reads its rating once, shared per title
+  across the page; the Ratings page fills them from
+  its list instead. History episode cards and episode rows rate the
+  episode itself (their watchlist buttons stay the show's). Seasons have
+  no badge (there are no season ratings).
 - **A menu in the bar** (the check's when-choice, a disclosure that isn't
   in the top layer) lifts its card over its neighbours while open
-  (`relative isolate`, `z-20` while a descendant is expanded, still under the sticky header), so the next card can't cover
+  (`relative isolate`, `z-15` while a descendant is expanded: over the day and month headings, still under the sticky header at `z-20`), so the next card can't cover
   it.
-- **Tooltip** (`tooltip`): the link's `title`, when the caption alone
-  isn't the full name (a season card's "Breaking Bad – Season 1").
+- **Tooltip** (the `tooltip` prop, shown with `Tooltip` on the card's
+  link): when the caption alone isn't the full name (a season card's
+  "Breaking Bad – Season 1").
 - **Bar tooltips** (`Tooltip`): every bar button has one saying what it
-  does ("Mark as watched", "Add to watchlist", "More actions"), in the
-  watched check's tooltip style (12 px, `canvas` on `ink`, `rounded-md`),
-  centred above the button (below when there's no room). It shows on
+  does ("Mark as watched", "Add to watchlist"). The same 12 px tooltip
+  style is used for ratings and other custom tooltips, with light grey
+  text on charcoal in both themes. It is centred above the button
+  (below when there's no room). It shows on
   mouse hover after 300 ms and at once on keyboard focus, never on touch
-  (long-press and the ⋯ dialog stay the touch path); it stays while the
+  (long-press stays the touch path); it stays while the
   pointer is on it, and Esc, a click, scrolling, or the button's menu
   opening hide it. It never takes focus, and focus coming back from the
   button's own menu doesn't reopen it. When it only repeats the button's
   name it's `aria-hidden`; when it adds something (the list button's
   lists) it's the button's `aria-describedby`. A disabled card check
-  keeps its native title, which is also its description.
+  shows its reason in the same tooltip; the reason is also its
+  description.
+- **No native `title` tooltips** (maintainer direction, 2026-12-08):
+  the browser draws those in its own style, so every hover hint in the
+  app, placeholders' "coming in a later update" included, uses
+  `Tooltip`.
 - **Cursor:** enabled buttons and `role="button"` show the hand (a base
   rule in `layout.css`, since Tailwind's preflight resets it); disabled
   and `aria-disabled` ones keep the arrow, placeholders `not-allowed`.
@@ -875,9 +953,9 @@ would override the hidden state); style an inner wrapper.
   on **19 Aug 2026**" (the day in the browser's zone), then the runtime
   ("1h 36m") when known, and under a hairline, 11 px, the zone times are
   shown in ("Browser time zone: Europe/Vilnius", the `zoneNote` prop;
-  slice 4's setting replaces it). 12 px, `canvas` on `ink` (inverted, so dark in
-  light and light in dark), `rounded-md`, a shadow; above the check, left
-  edges lined up, below it when there's no room. It shows on mouse hover
+  slice 4's setting replaces it). It uses the shared charcoal-grey
+  tooltip style, above the check with the left edges lined up or below
+  it when there's no room. It shows on mouse hover
   (not touch) and keyboard focus, stays while the pointer moves onto it,
   and Esc hides it. Focus coming back from the menu doesn't reopen it.
 - **Menu** (a non-modal `role="dialog"`, `popover="auto"`, opened by the
@@ -915,23 +993,35 @@ a muted description band, and the existing poster grid. Unsupported
 toolbar controls are explicit future placeholders. No invented totals or
 custom lists are shown.
 
-- Movies and shows only. Captions show the title and, when known, the
-  release or first-air date ("4 Dec 2026", 12 px `muted`, tabular); the
-  note, if any, sits under the caption, two lines at most with the full
-  text in its tooltip. No type, year, or position line. The bar has a
+- Movies and shows only. The shared card (`TitleCard`, see Poster
+  cards). Captions show the title and, when known, the release or
+  first-air date ("4 Dec 2026", 12 px `muted`, tabular); no note line,
+  type, year, or position. The rating badge is top right; the bar has a
   neutral "Mark as watched" check (no watched state is claimed without
-  loading it), the list button (blue: every card here is listed, so no
-  bookmark), from `sm` the ⋯ menu (`WatchlistMore`: "Add note" or "Edit
-  note", then "Remove from watchlist" with an `InlineConfirm`), and the
-  TMDB score. On a phone the ⋯ menu's actions are in the card actions
-  dialog (with "Add note"/"Edit note"), so the bar keeps 40 px squares.
-- **Note** (`WatchlistNote`): a `MenuPopover` titled "Note" (320 px) with
-  "Your note on …", a textarea, "Just for you. It shows under the poster
-  on your watchlist; leave it empty to remove it.", "Save note" and
-  "Cancel". No position field (maintainer decision, 2026-12-06). From
-  the ⋯ menu it replaces the menu at the same ⋯, and focus goes back
-  there; saving updates the card in place (no reload) and toasts "Saved
-  your note on …" or "Removed your note on …".
+  loading it) and the list button (blue: every card here is listed, so
+  no bookmark). No ⋯ menu (maintainer decision, 2026-12-07): removing is
+  the list chooser's Watchlist row; the note is on the poster.
+- **Note** (`WatchlistNote`, `noteButton` in `#lib/note-button.js`;
+  maintainer decision, 2026-12-07): a pill button centred along the
+  poster's bottom (6 px in; 40 px tall on phones, 32 from `sm`; the
+  badge's look: `screen` at 80%, 20% white border, 12 px 600
+  `on-screen`, a light blur). Without a note it's a pen and "Add note"
+  ("Add note to The Matrix"), shown while the card is hovered or the
+  button has keyboard focus, and always where there's no hover (touch).
+  With a note it's a page icon and "Read note" ("Read note on The
+  Matrix", the note as its description), always shown, so a note is
+  visible state. Hovering it with a mouse or focusing it from the
+  keyboard slides the note up from the poster's bottom edge (200 ms,
+  `screen` at 90% with a blur, 12 px relaxed text, ten lines at most,
+  clipped to the poster, the pill staying on top); a tap shows it the
+  same way with an "Edit note" button inside, the pill saying "Hide
+  note", and a tap elsewhere hides it. A click, Enter, or Edit note
+  opens the editor: a `MenuPopover` titled "Note" (320 px) at the pill
+  with "Your note on …", a textarea, "Just for you. It shows over the
+  poster on your watchlist; leave it empty to remove it.", "Save note"
+  and "Cancel". No position field (maintainer decision, 2026-12-06).
+  Saving updates the card in place (no reload) and toasts "Saved your
+  note on …" or "Removed your note on …".
 - **Toolbar** (`WatchlistToolbar`): Media and Genre stay placeholders; on
   the right, the sort and its direction joined into one 40 px control
   (after Trakt's): "Sort" (`muted`, hidden on phones) and the sort's name
@@ -942,17 +1032,23 @@ custom lists are shown.
   the direction means ("Newest first", "A to Z", "First to last"). A new
   sort starts in its natural direction. The view is in the URL
   (`?sort=release&order=asc`, defaults left out, replacing the entry),
-  so reload and Back keep it. The search placeholder stays.
-- **Reorder** (next to Search, by the heading): a quiet 32 px button with
-  a four-way arrow, `aria-pressed`; pressed, it's the pressed filter look
-  (accent border, 15% accent tint). Only with "Your order" (either
+  so reload and Back keep it. Search is in the main navigation.
+- **Reorder** (`ReorderControls`, by the heading): a
+  quiet button with a four-way arrow. Only with "Your order" (either
   direction); otherwise it's off (`aria-disabled`, faded) with "Sort by
   Your order to reorder" as its tooltip and description. Turning it on
   loads the rest of the list first (a spinner in the button), and the
-  description band becomes the instructions on the 15% accent tint. Each
+  description band becomes the instructions on the 15% accent tint.
+  The same button becomes "Done", with a checkmark in place of the
+  arrows, a dark green fill, and a lighter green border. It ends the
+  mode, announces "Reorder done.", and keeps focus on the button. Each
+  move saves when dropped.
+  While reordering, the note buttons are off (a
+  note shows as a faded "Read note"; "Add note" hides). The badge still
+  opens your rating. Each
   card gets a drag handle over the poster's top-left corner (40 px on
   phones, 36 from `sm`; `screen` at 80% with a light blur, six dots,
-  `cursor-grab`, `touch-action: none`; the phone ⋯ stays top-right).
+  `cursor-grab`, `touch-action: none`; the rating badge stays top-right).
   Dragging lifts a copy of the poster and bar (tilted 1.5°, a shadow)
   that follows the pointer, while the card stays in the grid as a dashed
   accent outline at 35% and the others slide out of its way; near the
@@ -986,27 +1082,128 @@ The bookmark is the watchlist shortcut. The separate list icon opens
 "Add to lists": Watchlist is functional with its current membership;
 "New list" is a named, inert future placeholder. Removing Watchlist
 membership is offered, with confirmation, by this chooser's Watchlist
-row, the title pages' watchlist button, and the watchlist page's ⋯
-menu. Card bars hide the bookmark once saved; the bookmark in the card
+row (on every card) and the title pages' watchlist button. Card bars hide the bookmark once saved; the bookmark in the card
 actions dialog stays blue and inert, without a loading cursor. Custom named lists are future work, with no tables or fake
 list entries added here.
 
 On phone/tablet cards, holding the poster or caption for 550 ms opens
 `CardActionsDialog`, a native modal dialog with the selected poster/title
 and applicable actions. The background dims and becomes inert; focus is
-trapped in the dialog (a note opened from it is a popover inside the
-dialog, so it isn't inert; Esc closes the note first). Tap outside or press Escape to close and restore
+trapped in the dialog. Tap outside or press Escape to close and restore
 focus to the card. Regular bookmark/list controls remain visible and
 keyboard accessible. Movement beyond 10 px, scroll, pointer cancellation,
 release, or leaving the card cancels a pending hold. Navigation is
 suppressed only after a hold actually opens the dialog; ordinary taps
 and scrolling keep their usual behavior. History offers its existing
-watch-history actions; watchlist cards offer Mark as watched and Add or
-Edit note. Other
-features in the screenshots (check-in, library, favourites) are not added.
-The phone-only overflow button on the poster opens the same dialog as a
-tap/keyboard alternative; there is only one visible overflow button per
-phone card.
+watch-history actions; other cards (watchlist, Ratings) offer Mark as
+watched; all of them then the watchlist button and the list chooser.
+Everything in it is also on the card itself (the note is the poster's
+note button), so there's no ⋯ button to open it from (maintainer
+decision, 2026-12-07); long-press is a shortcut, not the only way to an
+action. Other features in the screenshots (check-in, library,
+favourites) are not added.
+
+## Ratings
+
+Personal ratings are whole numbers from 1 to 10, shown as a line of ten
+stars (maintainer decision, 2026-12-06: no halves). Your stars are gold
+(`rated`, `on-screen-rated`), kept apart from TMDB's orange score. Each
+score has a word (`ratingWord` in `#lib/rating-scale.js`): 1 Awful,
+2 Terrible, 3 Bad, 4 Poor, 5 Meh, 6 Fair, 7 Good, 8 Great, 9 Superb,
+10 Masterpiece.
+
+- **The star line** (`StarRating`): one `role="slider"` (1–10) with ten
+  stars in equal cells, so the stars are a single tab stop rather than
+  ten. Pointing at a star previews that score; a click or tap saves it
+  (a touch drag follows the finger and saves on release; vertical
+  scrolling still works). A mouse click saves only after the pointer has
+  moved over the stars (a screen reader's synthesized click only
+  previews), and a press released above or below the stars picks
+  nothing. From the keyboard, the arrows (and Page Up /
+  Down by three, Home, End, 1–9 and 0 for 10) preview, Enter or Space
+  saves, Delete or Backspace removes your rating (at once, see Removing
+  below), and Esc drops an unsaved
+  pick before it closes anything. The value text says what's shown
+  ("8 out of 10, Great", "…, not saved yet", "Not rated"; unrated, the
+  value is 1, the minimum), with the keys in its description. Filled stars are the score shown; previewing
+  a lower score keeps the saved stars past it as a faint fill, and the
+  pointed star grows 15%. While a pick isn't saved, the number beside
+  it is plain `ink` / `on-screen`; once saved, it's gold. Empty stars are
+  outlines in `on-screen-muted` (screen) or `line-strong` (page). While
+  the rating loads or fails, the line is faded and out of the tab order.
+  Band stars are 20 px (22 from `sm`); menu stars are 24 px in 26 px
+  cells; the slider is 40 / 44 px tall. `starKey`, `starAt`, and
+  `starPress` in `#lib/star-rating.js` hold the key and pointer rules.
+- **The rating dialog** (`RatingDialog`, from a card's rating badge): a
+  native modal next to the badge (304 px, `surface`, `rounded-lg`, the
+  menus' shadow), under the badge or above it when there's no room. It
+  follows the badge on scroll and closes once the badge has left the view.
+  The page behind is dimmed and lightly blurred (`screen` at 20%,
+  1.5 px) and inert. It says "Your rating" over the title (two lines at
+  most), then the stars, the score in words (24 px), and, once rated,
+  "Rated 1 Dec 2026" and a "Remove rating" row (no confirm). The
+  ratings band's popover has the same contents (`YourRating`'s menu
+  body). Focus starts on the stars, so the arrows and Enter work at once.
+  Saving or removing (or picking the same score) closes it and focus
+  returns to the badge; Esc, ×, or a click outside close it too. Errors
+  stay inside.
+- **Removing** (`rateTitle` in `#lib/rate.js`, which every rating control
+  saves through; maintainer decision, 2026-12-07): "Remove rating" or
+  Delete takes effect at once, everywhere (band, card menu, Ratings
+  page), with no confirm. The toast "Removed your rating for The
+  Matrix." has an Undo button (see Toasts) that saves the old score
+  back. The server stores that as a new rating, so its date becomes
+  today's and an imported rating's raw source data isn't restored. Undo
+  is skipped if the account changed meanwhile; on the Ratings page it
+  reloads the list, since the card has already gone.
+- **Ratings page** (`/ratings`), following the watchlist's structure:
+  - *Toolbar* (`RatingsToolbar`): its state is in the URL (`?q=&kind=
+    &value=&sort=&order=&group=merged`; defaults are left out and the
+    history entry is replaced; `parseRatingsView` and `ratingsViewQuery`
+    in `#lib/ratings-view.js`). It has:
+    - The title filter: a 40 px field with a magnifier, 256 px from
+      `sm`, full width on phones. It applies 300 ms after typing stops,
+      takes at most 100 characters, and also matches an episode's show.
+    - The type toggles Movies, Shows, Seasons, Episodes: joined filter
+      buttons, any number pressed, none meaning all. Seasons is a
+      deliberate inert placeholder ("Seasons can't be rated").
+    - On the right, the watchlist's joined sort and direction (Date
+      rated, Rating, Title, Release date; the direction named by
+      meaning: Newest first, Highest first, A to Z), then By month /
+      Merged. Grouping needs Date rated: with another sort, both are off
+      (`aria-disabled`), with "Sort by date rated to group by month" as
+      tooltip and description, and the list shows merged.
+    - A second row: "Your rating" and the score chips 10 … 1 (a star
+      and the number; any number pressed, the star gold when pressed),
+      with "Any rating" to clear them. Pressed toggles use the
+      pressed-filter look. There's no Unrated chip: the list only holds
+      rated titles.
+  - *Heading row*: "Ratings" and, on the right, the matching total ("31
+    ratings", a live status). It says "Updating…" while a new view
+    loads, with the old cards dimmed to 60% meanwhile.
+  - *Months*: by date rated, each month is a sticky heading like
+    history's days ("December 2026", 20 px 600, with its count on the
+    right), in the browser's time zone (`byMonth`).
+  - *Cards*: the shared card (`TitleCard`, see Poster cards): the rating
+    badge, and the bar's "Mark as watched" check and the list and
+    bookmark buttons (an episode's being its show's). The caption shows
+    the title and the date rated. An episode's title includes its show
+    and code. The badge shows both scores. Hovering the poster or
+    caption doesn't open a title tooltip.
+
+    An episode TMDB no longer lists links to its show and explains
+    that destination in the link's accessible name. Its badge still
+    rates it. A change made from the badge updates the card in place,
+    without reloading the list:
+    a new score stays where it is (in its month, and in a filtered view
+    even if it no longer matches) until the view changes; a removed
+    rating's card fades out, the cards after it move up, and focus goes
+    to the next card (the rating dialog closes first, so focus isn't
+    lost behind it).
+  - *More*: "Load more" (quiet) adds the next 50 and focuses the first
+    new card.
+  - *Empty*: "You haven't rated anything yet…" or, with filters, "No
+    ratings match these filters." with "Clear filters".
 
 ## Search overlay (`SearchOverlay`, `SearchView`)
 
@@ -1087,6 +1284,12 @@ Action results float as toasts and time out, the same everywhere
 
 - **One Toaster**, in the `(app)` layout. Call `toast.success(msg)`,
   `toast.info(msg)`, or `toast.error(msg)` from anywhere.
+- **Action** (optional, `toast.success(msg, {label, run})`): one quiet
+  text button before the × (14 px 600 `accent-text`, 40 px on phones,
+  32 from `sm`), today only "Undo" after removing a rating. Clicking it
+  dismisses the toast and runs the action. A toast with an action stays
+  8 s instead of 5, with the same hold on hover and focus. Toasts never
+  take focus, so it's reached by Tab like the ×.
 - **Where:** fixed under the header (8 px below it). From `sm`, top right,
   352 px wide, its right edge on the column's (`max(1.5rem, (100vw −
   80rem) / 2 + 1.5rem)`); on phones, full width less 8 px a side (the
@@ -1144,13 +1347,14 @@ Action results float as toasts and time out, the same everywhere
   start their hero under it. It
   holds the wordmark (dashboard),
   main nav, the Search control (field-styled, `/` hint), user menu
-  (initial, name, chevron). Page links (History and Watchlist)
+  (initial, name, chevron). Page links (History, Watchlist, and Ratings)
   sit after the wordmark as text links; the current one is `ink` and
   carries the wordmark's accent bar on the header's bottom edge. Search
   sits on the right.
 - **User menu:** a disclosure, not an ARIA menu: "Signed in as …",
   Settings, Users (admins), About, Sign out. Closes on Esc (focus back to
-  the button), outside click, focus leaving, or navigation.
+  the button), outside click, focus leaving, or navigation. Until the
+  bottom tab bar ships, phones get History, Watchlist, and Ratings here.
 - **Phone (target, built in M4):** navigation and search at the bottom,
   page controls at the top, as modern phone apps do (maintainer decision,
   2026-11-02).

@@ -6,6 +6,12 @@ import { formatWatch } from '#lib/format.js';
 import { load } from './+page';
 import Page from './+page.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 type LoadEvent = Parameters<typeof load>[0];
 
 const show: Show = {
@@ -64,9 +70,10 @@ const seasonTwo: SeasonDetails = {
 	episodes: [episode(2, { name: 'ABQ', air_date: '2009-05-31', vote_average: 7.84 }), episode(1)]
 };
 
-function event(n: string, e: string, fetchFn: typeof fetch): LoadEvent {
+function event(n: string, e: string, fetchFn: typeof fetch, search = ''): LoadEvent {
 	return {
 		params: { id: '1396', n, e },
+		url: new URL(`http://watcht.test/shows/1396/seasons/${n}/episodes/${e}${search}`),
 		fetch: fetchFn,
 		depends: () => {},
 		parent: async () => ({ show })
@@ -123,6 +130,29 @@ describe('episode page load', () => {
 			watches: null,
 			watchesError: expect.any(String)
 		});
+	});
+
+	it('uses the rating link’s TMDB ID to disambiguate duplicate episode numbers', async () => {
+		const duplicate = episode(2, { tmdb_id: 99999, name: 'Alternate episode' });
+		const fetchFn = byPath({
+			'/api/v1/shows/1396/seasons/2': {
+				...seasonTwo,
+				episodes: [...(seasonTwo.episodes ?? []), duplicate]
+			},
+			'/api/v1/episodes/99999/watches': { watches }
+		});
+		expect(await load(event('2', '2', fetchFn, '?episodeId=99999'))).toMatchObject({
+			episode: duplicate,
+			watches
+		});
+	});
+
+	it('rejects a rating link when the episode number was reassigned', async () => {
+		const asked: string[] = [];
+		const fetchFn = byPath({ '/api/v1/shows/1396/seasons/2': seasonTwo }, asked);
+		const err = await fail(load(event('2', '2', fetchFn, '?episodeId=62161')));
+		expect(isHttpError(err, 404)).toBe(true);
+		expect(asked).toEqual(['/api/v1/shows/1396/seasons/2']);
 	});
 
 	it('is a 404 for an address without numbers, without asking the API', async () => {
@@ -239,7 +269,7 @@ describe('episode page', () => {
 	it("shows TMDB's score, with no vote count to give", () => {
 		const body = html();
 		expect(body).toContain('TMDB rating 7.8 out of 10');
-		expect(body).toContain('title="TMDB rating 7.8"');
+		expect(body).toMatch(tooltip('TMDB rating 7.8'));
 		expect(body).not.toMatch(/votes/);
 		expect(html(seasonTwo.episodes?.[1] ?? null)).not.toContain('aria-label="Ratings"');
 	});
@@ -255,7 +285,7 @@ describe('episode page', () => {
 			'/shows/1396/seasons/2/episodes/1'
 		]);
 		expect(links[0][2]).toContain('aria-current="page"');
-		expect(links[0][2]).toContain('title="ABQ"');
+		expect(strip).toMatch(tooltip('ABQ'));
 	});
 
 	it("shows the episode's still on the hero, else the show's backdrop", () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { MarkWhen, Watch } from '#lib/api/types.js';
@@ -138,6 +139,7 @@
 	function onConfirmKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') event.preventDefault();
 	}
+	let removeButtons = $state<Record<number, HTMLElement>>({});
 </script>
 
 <div class="flex">
@@ -223,13 +225,14 @@
 						aria-label="Remove the play from {formatWatch(watch)}"
 						aria-expanded={confirming === watch.id}
 						aria-disabled={adding || removeBusy || removeAllBusy || undefined}
-						title="Remove from history"
+						bind:this={removeButtons[watch.id]}
 						onclick={() => askRemove(watch)}
 						class="flex h-10 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted transition-colors hover:bg-raised hover:text-danger focus-visible:-outline-offset-2 sm:h-8"
 					>
 						{@render trashIcon()}
 						Remove
 					</button>
+					<Tooltip anchor={removeButtons[watch.id]} text="Remove from history" />
 				</div>
 				{#if confirming === watch.id}
 					<div onkeydowncapture={onConfirmKeydown}>

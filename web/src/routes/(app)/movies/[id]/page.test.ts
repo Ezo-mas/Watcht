@@ -6,6 +6,12 @@ import { formatDay, formatWatch } from '#lib/format.js';
 import { load } from './+page';
 import Page from './+page.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 type LoadEvent = Parameters<typeof load>[0];
 
 function event(id: string, fetchFn: typeof fetch): LoadEvent {
@@ -156,7 +162,8 @@ describe('movie page', () => {
 	it('shows the play count and the latest play once watched, and no list of watches', () => {
 		const body = html();
 		const latest = formatWatch(watches[0]);
-		const plays = buttons(body).find((b) => b.tag.includes('aria-haspopup="dialog"'));
+		// The plays button (the ratings band's picker trigger comes first on the page).
+		const plays = buttons(body).find((b) => /popovertarget="[^"]+-plays"/.test(b.tag));
 		expect(plays?.text).toBe(`2 plays ${latest}`);
 		expect(plays?.tag).toContain(
 			`aria-label="2 plays, latest ${latest}. Your plays of The Matrix"`
@@ -167,7 +174,7 @@ describe('movie page', () => {
 		expect(body).not.toMatch(/Watched 2\s+times/);
 		// The plays are only in the menu (a popover, hidden until opened),
 		// not listed in the column under the button.
-		const menuStart = body.indexOf('popover="auto"');
+		const menuStart = body.search(/id="[^"]+-plays" popover="auto"/);
 		expect(menuStart).toBeGreaterThan(body.indexOf('id="movie-plays"'));
 		for (const w of watches) {
 			const row = body.indexOf(`Remove the play from ${formatWatch(w)}`);
@@ -185,7 +192,7 @@ describe('movie page', () => {
 		const body = html(matrix, many);
 		// No header row (the button already shows the count): the dialog is
 		// named instead, and the list comes first.
-		const dialogStart = body.indexOf('popover="auto"');
+		const dialogStart = body.search(/id="[^"]+-plays" popover="auto"/);
 		const dialogTag = body.slice(
 			body.lastIndexOf('<div', dialogStart),
 			body.indexOf('>', dialogStart) + 1
@@ -226,15 +233,25 @@ describe('movie page', () => {
 		expect(buttons(body).some((b) => b.text === 'Try again')).toBe(true);
 	});
 
-	it('loads watchlist membership while rating and where to watch remain placeholders', () => {
-		const rendered = buttons(html());
+	it('loads watchlist membership and the personal rating while future actions remain disabled', () => {
+		const body = html();
+		const rendered = buttons(body);
 		const watchlist = rendered.find((b) => b.text === 'Loading watchlist…');
 		expect(watchlist?.tag).toContain('aria-busy="true"');
 		expect(watchlist?.tag).toContain('aria-label="Loading watchlist for The Matrix"');
+		// Your rating is the stars in the ratings band, off until it has loaded;
+		// the action column no longer has a rating button.
+		const stars = body.match(/<div[^>]*role="slider"[^>]*>/)?.[0] ?? '';
+		expect(stars).toContain('aria-label="Your rating for The Matrix"');
+		expect(stars).toContain('aria-disabled="true"');
+		expect(body.indexOf('role="slider"')).toBeLessThan(
+			body.indexOf('aria-label="Track The Matrix"')
+		);
+		expect(rendered.some((b) => /rating|Rate it/i.test(b.text))).toBe(false);
 		const later = rendered.filter(
 			(b) => b.tag.includes('aria-disabled="true"') && !b.tag.includes('aria-label=')
 		);
-		expect(later.map((b) => b.text)).toEqual(['+ New list', 'Rate it', 'Where to watch']);
+		expect(later.map((b) => b.text)).toEqual(['+ New list', 'Where to watch']);
 		expect(rendered.find((b) => b.text === 'Add to list')?.tag).not.toContain('aria-disabled');
 		for (const b of later) expect(b.tag).toMatch(/aria-describedby="[^"]+-later"/);
 	});
@@ -275,19 +292,22 @@ describe('movie page', () => {
 			body.indexOf('</ul>', body.indexOf('aria-label="Ratings"'))
 		);
 		expect(band).toContain('TMDB rating 8.3 out of 10, from 29,114 votes');
-		expect(band).toContain('title="29,114 votes on TMDB"');
+		expect(band).toMatch(tooltip('29,114 votes on TMDB'));
 		expect(band).toMatch(/aria-hidden="true"[^>]*>8\.3<\/span>/);
 		expect(band).not.toContain('/ 10');
 		// Votes only in the tooltip and the screen-reader text, not on screen.
-		const visible = band.replace(/<span class="sr-only">[^<]*<\/span>/g, '');
+		const visible = band
+			.replace(/<span class="sr-only">[^<]*<\/span>/g, '')
+			.replace(/<div[^>]*role="tooltip"[^>]*>.*?<\/div>/g, '');
 		expect(visible).not.toMatch(/>[^<]*votes/);
 		expect(body).not.toContain('All stats');
 	});
 
-	it('has no ratings band without votes', () => {
+	it('has no TMDB entry without votes, but keeps your stars in the band', () => {
 		const body = html({ ...matrix, vote_average: 0, vote_count: 0 });
 		expect(body).not.toContain('aria-label="Ratings"');
 		expect(body).not.toContain('TMDB rating');
+		expect(body).toContain('aria-label="Your rating for The Matrix"');
 	});
 
 	it('has the sections under the overview, each in the section list', () => {

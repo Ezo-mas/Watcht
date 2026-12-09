@@ -46,10 +46,8 @@
 		 */
 		trigger?: Snippet;
 		/**
-		 * The trigger's tooltip: a usable card check's (a `trigger` snippet)
-		 * is the cards' own tooltip, shown on hover and keyboard focus; others
-		 * (and an off check's reason, also its description) use the native
-		 * title.
+		 * The trigger's tooltip (`Tooltip`, shown on hover and keyboard
+		 * focus); an off check's reason is also its description.
 		 */
 		title?: string;
 		/**
@@ -97,11 +95,11 @@
 	// (WhenChoices, which the history card's menu shares).
 
 	const id = $props.id();
-	const richTip = $derived(!!content && !!title && !off);
 	let open = $state(false);
 	let adding = $state(false);
 	let root = $state<HTMLElement>();
 	let trigger = $state<HTMLButtonElement>();
+	let watchAgainButton = $state<HTMLButtonElement>();
 	let panel = $state<HTMLElement>();
 
 	// auto: the panel's left edge, relative to the trigger's, measured as
@@ -182,7 +180,7 @@
 
 <svelte:document {onpointerdown} />
 
-{#if richTip}<Tooltip anchor={trigger} text={title} />{/if}
+{#if title}<Tooltip anchor={trigger} text={title} />{/if}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div bind:this={root} class="relative flex" {onkeydown} {onfocusout}>
@@ -197,7 +195,6 @@
 		aria-controls="{id}-when"
 		aria-busy={working || undefined}
 		aria-disabled={off ? 'true' : undefined}
-		title={richTip ? undefined : title}
 		disabled={busy}
 		onclick={toggle}
 		class={['grid place-items-center transition-colors disabled:cursor-not-allowed', className]}
@@ -275,13 +272,16 @@
 				type="button"
 				data-item
 				aria-disabled={working || !!watchAgainDisabledReason || undefined}
-				title={watchAgainDisabledReason || undefined}
+				bind:this={watchAgainButton}
 				onclick={showWhen}
 				class={[
 					menuItem,
 					watchAgainDisabledReason ? 'cursor-not-allowed text-muted' : 'text-ink hover:bg-raised'
 				]}>{onremove ? 'Add another play' : 'Watch again'}</button
 			>
+			{#if watchAgainDisabledReason}
+				<Tooltip anchor={watchAgainButton} text={watchAgainDisabledReason} />
+			{/if}
 		{:else}
 			<!-- While a mark from here runs, the options are off: a second choice would be dropped. -->
 			<WhenChoices

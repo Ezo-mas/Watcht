@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import WhenMenu from './WhenMenu.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 const props = {
 	label: 'Episode plays',
 	removeTitle: 'S01E01',
@@ -28,9 +34,8 @@ describe('card watch menu', () => {
 		const body = html({
 			watchAgainDisabledReason: 'The current mark only adds unwatched episodes.'
 		});
-		expect(body).toMatch(
-			/<button[^>]*aria-disabled="true"[^>]*title="The current mark only adds unwatched episodes."[^>]*>\s*Watch again/
-		);
+		expect(body).toMatch(/<button[^>]*aria-disabled="true"[^>]*>\s*Watch again/);
+		expect(body).toMatch(tooltip('The current mark only adds unwatched episodes.'));
 	});
 
 	it('keeps the newest-play action for episode cards', () => {

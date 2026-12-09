@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOAST_DURATION, TOAST_LIMIT, toast } from './toast.svelte';
+import { TOAST_ACTION_DURATION, TOAST_DURATION, TOAST_LIMIT, toast } from './toast.svelte';
 
 const messages = () => toast.items.map((t) => t.message);
 
@@ -111,6 +111,24 @@ describe('toast store', () => {
 		toast.dismiss(first);
 		expect(messages()).toEqual(['two']);
 		vi.advanceTimersByTime(TOAST_DURATION);
+		expect(messages()).toEqual([]);
+	});
+
+	it('runs an action (Undo) once and closes its toast', () => {
+		const run = vi.fn();
+		const id = toast.success('Removed your rating for The Matrix.', { label: 'Undo', run });
+		expect(toast.items[0].action?.label).toBe('Undo');
+		toast.act(id);
+		toast.act(id);
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(messages()).toEqual([]);
+	});
+
+	it('keeps a toast with an action up longer, so there is time to reach it', () => {
+		toast.success('Removed your rating for The Matrix.', { label: 'Undo', run: () => {} });
+		vi.advanceTimersByTime(TOAST_DURATION);
+		expect(messages()).toEqual(['Removed your rating for The Matrix.']);
+		vi.advanceTimersByTime(TOAST_ACTION_DURATION - TOAST_DURATION);
 		expect(messages()).toEqual([]);
 	});
 });

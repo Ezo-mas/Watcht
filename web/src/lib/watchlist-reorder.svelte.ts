@@ -79,7 +79,8 @@ export class WatchlistOrder {
 	preparing = $state(false);
 	/** A move is being saved. */
 	saving = $state(false);
-	grabbed = $state<Grab | null>(null);
+	// Only replaced as a whole; the stamp must keep the original load object's identity.
+	grabbed = $state.raw<Grab | null>(null);
 	announcement = $state('');
 	#host: OrderHost;
 	/** Bumped when a title leaves the list here; a page requested before that is dropped. */
@@ -158,14 +159,21 @@ export class WatchlistOrder {
 		}
 	}
 
+	/**
+	 * Done reordering: a title picked up with the keyboard
+	 * is dropped where it is (saving that move), then Reorder turns off.
+	 * Every earlier move was saved as it was dropped.
+	 */
+	async finishReorder() {
+		if (!this.reordering) return;
+		await this.finishGrab(true);
+		this.reordering = false;
+		this.announce('Reorder done.');
+	}
+
 	async toggleReorder() {
 		if (!this.canReorder || this.preparing) return;
-		if (this.reordering) {
-			await this.finishGrab(true);
-			this.reordering = false;
-			this.announce('Reorder off.');
-			return;
-		}
+		if (this.reordering) return this.finishReorder();
 		const host = this.#host;
 		const stamp = this.stamp();
 		if (host.offset !== null) {

@@ -267,3 +267,56 @@ export interface WatchlistRef {
 	kind: WatchlistKind;
 	tmdb_id: number;
 }
+
+export type RatingKind = 'movie' | 'show' | 'episode';
+
+/** The signed-in user's rating on the 1–10 scale. */
+export interface Rating {
+	value: number;
+	rated_at: string;
+}
+
+interface RatingEntryDetails extends Rating {
+	tmdb_id: number;
+	title: string;
+	poster_url: string;
+	/** TMDB's score, 0 to 10 (an episode's own); 0 when it has none. */
+	tmdb_vote_average: number;
+	/** YYYY-MM-DD: release, first air, or air date; empty when unknown. */
+	release_date: string;
+}
+
+export type RatingEntry = RatingEntryDetails &
+	(
+		| { kind: 'movie' | 'show' }
+		| {
+				kind: 'episode';
+				show_tmdb_id: number;
+				show_title: string;
+				season_number: number;
+				episode_number: number;
+				episode_linkable: boolean;
+		  }
+	);
+
+export interface RatingsPage {
+	items: RatingEntry[];
+	next_offset: number | null;
+	/** How many ratings match the filters, across every page. */
+	total: number;
+}
+
+/** GET /api/v1/ratings's sort: date rated, your score, title, release date. */
+export type RatingSort = 'rated' | 'value' | 'title' | 'release';
+
+/** The ratings list's filters and order, as GET /api/v1/ratings takes them. */
+export interface RatingsQuery {
+	/** Empty matches every kind. */
+	kinds: RatingKind[];
+	/** Scores from 1 to 10; empty matches every score. */
+	values: number[];
+	/** A title substring (at most 100 characters); empty matches everything. */
+	q: string;
+	sort: RatingSort;
+	order: SortOrder;
+}

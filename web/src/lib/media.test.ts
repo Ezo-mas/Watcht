@@ -9,7 +9,6 @@ import {
 	seasonLabel,
 	titleLinks,
 	tvPartLinks,
-	tmdbPercent,
 	yearOf
 } from './media';
 
@@ -36,13 +35,6 @@ describe('media helpers', () => {
 		expect(formatScore(8.27, 120)).toBe('8.3');
 		expect(formatScore(8, 0)).toBe('');
 		expect(formatScore(0, 10)).toBe('');
-	});
-
-	it('turns a vote average into a percentage, none without votes', () => {
-		expect(tmdbPercent(6.66)).toBe('67%');
-		expect(tmdbPercent(10)).toBe('100%');
-		expect(tmdbPercent(8.24)).toBe('82%');
-		expect(tmdbPercent(0)).toBe('');
 	});
 
 	it('names languages', () => {

@@ -6,6 +6,12 @@ import { load as layoutLoad } from './+layout';
 import { load } from './+page';
 import Page from './+page.svelte';
 
+/** A Tooltip with exactly this text, as the server renders it. */
+const tooltip = (text: string) =>
+	new RegExp(
+		`role="tooltip"[^>]*>(?:<!--[^>]*-->)*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:<!--[^>]*-->)*</div>`
+	);
+
 type LayoutEvent = Parameters<typeof layoutLoad>[0];
 type LoadEvent = Parameters<typeof load>[0];
 
@@ -267,15 +273,21 @@ describe('show page', () => {
 		expect(buttons(body).some((b) => b.text === 'Try again')).toBe(true);
 	});
 
-	it('loads watchlist membership while rating and where to watch remain placeholders', () => {
-		const rendered = buttons(html());
+	it('loads watchlist membership and the personal rating while future actions remain disabled', () => {
+		const body = html();
+		const rendered = buttons(body);
 		const watchlist = rendered.find((b) => b.text === 'Loading watchlist…');
 		expect(watchlist?.tag).toContain('aria-busy="true"');
 		expect(watchlist?.tag).toMatch(/aria-label="Loading watchlist for /);
+		// Your rating is the stars in the ratings band now, not a button here.
+		const stars = body.match(/<div[^>]*role="slider"[^>]*>/)?.[0] ?? '';
+		expect(stars).toMatch(/aria-label="Your rating for /);
+		expect(stars).toContain('aria-disabled="true"');
+		expect(rendered.some((b) => /rating|Rate it/i.test(b.text))).toBe(false);
 		const later = rendered.filter(
 			(b) => b.tag.includes('aria-disabled="true"') && !b.tag.includes('aria-label=')
 		);
-		expect(later.map((b) => b.text)).toEqual(['+ New list', 'Rate it', 'Where to watch']);
+		expect(later.map((b) => b.text)).toEqual(['+ New list', 'Where to watch']);
 		expect(rendered.find((b) => b.text === 'Add to list')?.tag).not.toContain('aria-disabled');
 	});
 
@@ -313,8 +325,8 @@ describe('show page', () => {
 		// No inline episode list on the show page.
 		expect(body).not.toContain('?season=');
 		// Each card's tooltip names the show and the season.
-		expect(grid).toContain('title="Breaking Bad – Season 1"');
-		expect(grid).toContain('title="Breaking Bad – Specials"');
+		expect(grid).toMatch(tooltip('Breaking Bad – Season 1'));
+		expect(grid).toMatch(tooltip('Breaking Bad – Specials'));
 	});
 
 	it('counts the seasons first, specials left out, in the list and the heading', () => {
@@ -357,10 +369,10 @@ describe('show page', () => {
 		// Off, with the reason as its description and tooltip.
 		const three = all.find((b) => b.tag.includes('aria-label="Mark Season 3 watched…"'));
 		expect(three?.tag).toContain('aria-disabled="true"');
-		expect(three?.tag).toContain('title="Nothing in this season has aired yet."');
+		expect(grid).toMatch(tooltip('Nothing in this season has aired yet.'));
 		const four = all.find((b) => b.tag.includes('aria-label="Mark Season 4 watched…"'));
 		expect(four?.tag).toContain('aria-disabled="true"');
-		expect(four?.tag).toMatch(/title="This season(&#39;|')s episodes are still being fetched/);
+		expect(grid).toMatch(tooltip("This season's episodes are still being fetched from TMDB."));
 		// The watchlist placeholder on every card.
 		expect(grid).toContain('aria-label="Add Season 2 to watchlist (coming in a later update)"');
 	});

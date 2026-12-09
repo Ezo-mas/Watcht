@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import { resolve } from '$app/paths';
 	import type { MarkWhen } from '#lib/api/types.js';
 	import { progressPercent, progressSummary } from '#lib/seasons.js';
@@ -69,6 +70,7 @@
 		menu?.close();
 		void mark({ at: 'now' });
 	}
+	let laterRows = $state<Record<string, HTMLElement>>({});
 </script>
 
 <div class="flex flex-col">
@@ -212,7 +214,7 @@
 		data-item
 		aria-disabled="true"
 		aria-describedby={describedId}
-		title="Coming in a later update"
+		bind:this={laterRows[label]}
 		class={[menuItem, 'cursor-not-allowed text-muted']}
 	>
 		<svg
@@ -230,4 +232,5 @@
 			<span id={describedId} class="block text-xs">Coming in a later update</span>
 		</span>
 	</button>
+	<Tooltip anchor={laterRows[label]} text="Coming in a later update" />
 {/snippet}

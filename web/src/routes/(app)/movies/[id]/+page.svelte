@@ -59,6 +59,7 @@
 	posterUrl={movie.poster_url}
 	backdropUrl={movie.backdrop_url}
 	{ratings}
+	rate={{ kind: 'movie', tmdbId: movie.tmdb_id, title: movie.title }}
 	links={titleLinks('movie', movie.tmdb_id, movie.imdb_id)}
 	{sections}
 >

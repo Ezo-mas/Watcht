@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { stripSquare } from '#lib/strip.js';
+	import { stripIcon, stripSquare } from '#lib/strip.js';
 	import type { WatchlistKind } from '#lib/api/types.js';
 	import { useWatchlist } from '#lib/watchlist.svelte.js';
 	import WatchlistButton from './WatchlistButton.svelte';
@@ -62,7 +62,7 @@
 		<svg
 			aria-hidden="true"
 			viewBox="0 0 16 16"
-			class="size-4"
+			class={stripIcon}
 			fill="none"
 			stroke="currentColor"
 			stroke-width="1.8"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { TitleLink } from '#lib/media.js';
 	import SourceMark from './SourceMark.svelte';
 
@@ -9,6 +10,7 @@
 	}
 
 	let { title, links }: Props = $props();
+	let tiles = $state<HTMLElement[]>([]);
 </script>
 
 <!--
@@ -17,7 +19,7 @@
 -->
 {#if links.length}
 	<ul aria-label="{title} on other sites" class="flex flex-wrap gap-2">
-		{#each links as link (link.site)}
+		{#each links as link, i (link.site)}
 			<li>
 				<!-- External sites, so no resolve(). -->
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -25,12 +27,13 @@
 					href={link.href}
 					target="_blank"
 					rel="noopener noreferrer"
-					title={link.label}
+					bind:this={tiles[i]}
 					class="grid size-10 place-items-center rounded-md border border-line bg-surface transition-colors hover:border-line-strong hover:bg-raised"
 				>
 					<SourceMark site={link.site} />
 					<span class="sr-only">{title} on {link.label} (opens in a new tab)</span>
 				</a>
+				<Tooltip anchor={tiles[i]} text={link.label} />
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</li>
 		{/each}

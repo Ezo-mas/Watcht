@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Tooltip from './Tooltip.svelte';
 	import type { ResolvedPathname } from '$app/types';
 
 	interface Crumb {
@@ -15,6 +16,7 @@
 	}
 
 	let { items, flag = '' }: Props = $props();
+	let crumbs = $state<HTMLElement[]>([]);
 </script>
 
 <!--
@@ -45,10 +47,11 @@
 					<a
 						href={item.href}
 						data-sveltekit-preload-data="tap"
-						title={item.label}
+						bind:this={crumbs[i]}
 						class="block h-10 min-w-0 truncate rounded-full px-3 leading-10 text-on-screen underline-offset-2 hover:underline focus-visible:-outline-offset-2 focus-visible:outline-on-screen-accent sm:h-8 sm:leading-8"
 						>{item.label}</a
 					>
+					<Tooltip anchor={crumbs[i]} text={item.label} />
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</li>
 			{/each}

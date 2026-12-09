@@ -9,8 +9,8 @@
 	import Button from './Button.svelte';
 	import MarkButton from './MarkButton.svelte';
 	import Notice from './Notice.svelte';
-	import PlaceholderActions from './PlaceholderActions.svelte';
 	import ProgressButton from './ProgressButton.svelte';
+	import TitleActions from './TitleActions.svelte';
 
 	interface Props {
 		show: Show;
@@ -144,8 +144,5 @@
 			<Button variant="quiet" busy={retrying} onclick={retry}>Try again</Button>
 		</div>
 	{/if}
-	<PlaceholderActions
-		class="mt-4"
-		watchlist={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }}
-	/>
+	<TitleActions class="mt-4" watchlist={{ kind: 'show', tmdbId: show.tmdb_id, title: show.name }} />
 </section>

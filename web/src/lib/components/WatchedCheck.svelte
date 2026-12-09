@@ -4,7 +4,7 @@
 	import { coveredTop, outOfView, placeNear } from '#lib/anchor.js';
 	import { formatWatchDay } from '#lib/format.js';
 	import { formatRuntime } from '#lib/media.js';
-	import { stripSquare } from '#lib/strip.js';
+	import { stripIcon, stripSquare } from '#lib/strip.js';
 	import type { ReleaseOption } from '#lib/when.js';
 	import MenuPopover, {
 		keepIt,
@@ -14,6 +14,7 @@
 		trashIcon
 	} from './MenuPopover.svelte';
 	import RemoveAllPlays from './RemoveAllPlays.svelte';
+	import { tooltipSurface } from './Tooltip.svelte';
 	import WhenChoices from './WhenChoices.svelte';
 
 	interface Props {
@@ -228,7 +229,7 @@
 	<svg
 		aria-hidden="true"
 		viewBox="0 0 16 16"
-		class="size-4"
+		class={stripIcon}
 		fill="none"
 		stroke="currentColor"
 		stroke-width="2.4"
@@ -249,14 +250,14 @@
 	role="tooltip"
 	onpointerenter={() => clearTimeout(hideTimer)}
 	onpointerleave={hideTipSoon}
-	class="inset-auto m-0 w-max max-w-60 rounded-md bg-ink px-2.5 py-1.5 text-xs leading-snug text-canvas shadow-lg"
+	class={tooltipSurface}
 >
 	<span class="block">Watched on <strong class="font-semibold">{date}</strong></span>
-	{#if length}<span class="sr-only">, </span><span class="block text-canvas/75 tabular-nums"
+	{#if length}<span class="sr-only">, </span><span class="block text-on-tooltip/75 tabular-nums"
 			>{length}</span
 		>{/if}
 	{#if zoneNote}<span class="sr-only">. </span><span
-			class="mt-1 block border-t border-canvas/20 pt-1 text-[0.6875rem] text-canvas/75"
+			class="mt-1 block border-t border-on-tooltip/25 pt-1 text-[0.6875rem] text-on-tooltip/75"
 			>{zoneNote}</span
 		>{/if}
 </div>
