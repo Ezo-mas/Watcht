@@ -320,3 +320,15 @@ export interface RatingsQuery {
 	sort: RatingSort;
 	order: SortOrder;
 }
+
+/** Bulk reads include every requested TMDB ID; absent and unstored titles are null. */
+export interface RatingsLookup {
+	movies: Record<string, Rating | null>;
+	shows: Record<string, Rating | null>;
+	episodes: Record<string, Rating | null>;
+}
+
+export interface WatchlistLookup {
+	movies: Record<string, WatchlistItem | null>;
+	shows: Record<string, WatchlistItem | null>;
+}

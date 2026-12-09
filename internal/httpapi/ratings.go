@@ -16,6 +16,7 @@ import (
 
 // Ratings is the signed-in user's personal movie, show, and episode ratings.
 type Ratings interface {
+	LookupRatings(context.Context, int64, tracking.LookupIDs) (map[tracking.RatingItem]*tracking.Rating, error)
 	GetRating(context.Context, int64, tracking.RatingItem) (*tracking.Rating, error)
 	SetRating(context.Context, int64, tracking.RatingItem, int64) (tracking.Rating, error)
 	RemoveRating(context.Context, int64, tracking.RatingItem) error
@@ -29,6 +30,7 @@ type ratingHandlers struct {
 
 func (h *ratingHandlers) register(api *apiMux) {
 	api.handle("GET /api/v1/ratings", h.auth.withUser(h.list))
+	api.handle("GET /api/v1/ratings/lookup", h.auth.withUser(h.lookup))
 	for _, target := range []struct {
 		path string
 		kind tracking.RatingKind

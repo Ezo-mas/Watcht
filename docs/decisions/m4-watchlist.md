@@ -72,6 +72,13 @@ maintainer's chosen workflow.
   UTF-8 bytes and rank to a nonnegative JavaScript-safe integer. Removing
   an absent entry is idempotent. Adding an entry requires stored catalog
   metadata; watchlist operations never fetch from TMDB.
+- `GET /api/v1/watchlist/lookup` accepts repeatable `movie` and `show`
+  TMDB IDs. IDs must be positive integers, and each request accepts at
+  most 100 IDs total, including duplicates. Invalid queries return 400
+  `invalid_request`. The response has `movies` and `shows` maps keyed
+  by TMDB ID. Each requested ID maps to the membership GET's `item`
+  value, or `null` for absent membership or an unstored title. An unused
+  kind returns an empty map.
 - `GET /api/v1/watchlist` takes `sort=rank|added|release|title|score`
   (default `rank`, "Your order") and `order=asc|desc` (default `asc`);
   other values are 400 `invalid_request`. Ties break by entry ID in the
@@ -98,8 +105,9 @@ maintainer's chosen workflow.
   API tokens, and the existing cross-origin protection and error shape.
 - The SPA shares membership state within the signed-in app layout,
   keyed by title and reset when the signed-in user changes. This avoids
-  repeated lookups for the same title on history cards. Removals account
-  for shifted offsets; reordering is described under the UI round below.
+  repeated lookups for the same title on history cards and batches reads
+  queued in the same tick into requests of up to 100 IDs. Removals account
+  for shifted offsets. Reordering is described under the UI round below.
 - Ratings and the other unrelated placeholders remain for later work.
 
 ### UI round — 2026-12-06

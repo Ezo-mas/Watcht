@@ -1,7 +1,8 @@
 import { getContext, setContext } from 'svelte';
-import { getRating, removeRating, setRating } from './api/ratings';
+import { lookupRatings, removeRating, setRating } from './api/ratings';
 import type { Rating, RatingKind } from './api/types';
 import { errorMessage } from './errors';
+import { createLookupBatch } from './lookup-batch';
 
 interface Entry {
 	rating: Rating | null | undefined;
@@ -9,7 +10,7 @@ interface Entry {
 	loadError: string;
 	/** The clock value of this title's last answer; list snapshots requested before it are stale. */
 	stamp: number;
-	/** The clock value when the read in flight was sent; 0 when none is. */
+	/** The clock value when the pending read was queued; 0 when none is. */
 	reading: number;
 }
 
@@ -39,6 +40,15 @@ export function createRatingState() {
 	let owner: number | null | undefined;
 	let generation = $state(0);
 	let entries = $state<Record<string, Entry>>({});
+	function newBatch() {
+		const account = generation;
+		return createLookupBatch<RatingKind, Rating | null>(async (targets) => {
+			if (account !== generation) return targets.map(() => null);
+			const result = await lookupRatings(targets);
+			return targets.map((target) => result[`${target.kind}s`][target.id]);
+		});
+	}
+	let lookup = newBatch();
 	const keyOf = (kind: RatingKind, id: number) => `${kind}:${id}`;
 
 	function ensure(kind: RatingKind, id: number): Entry {
@@ -56,6 +66,7 @@ export function createRatingState() {
 			if (owner === id) return;
 			owner = id;
 			generation++;
+			lookup = newBatch();
 			entries = {};
 		},
 		entry(kind: RatingKind, id: number): Readonly<Entry> {
@@ -66,13 +77,13 @@ export function createRatingState() {
 			const entry = ensure(kind, id);
 			if (entry.busy) return;
 			const account = generation;
-			// Ticked as it's sent, so a list requested later is known to be newer.
+			// Count the read when queued, so a list requested later can settle it.
 			const mine = ++clock;
 			entry.busy = true;
 			entry.reading = mine;
 			entry.loadError = '';
 			try {
-				const rating = await getRating(kind, id);
+				const rating = await lookup(kind, id);
 				// Not if a newer list settled this title meanwhile (seed).
 				if (account === generation && entry.reading === mine) {
 					entry.rating = rating;
@@ -111,7 +122,7 @@ export function createRatingState() {
 		 * don't each ask again. `requestedAt` is ratingsRevision() read
 		 * before the page was requested: a title read or changed since then
 		 * keeps its newer answer, and one being saved is left alone. A read
-		 * sent before the list was requested is older than the list: the
+		 * queued before the list was requested is older than the list: the
 		 * list settles the title and that read's answer is dropped.
 		 */
 		seed(items: RatedTitle[], requestedAt: number, account = generation) {
@@ -119,7 +130,7 @@ export function createRatingState() {
 			for (const item of items) {
 				const entry = ensure(item.kind, item.tmdb_id);
 				if (entry.stamp > requestedAt) continue;
-				// Busy without a read is a save; a read sent after the list was requested is newer.
+				// Busy without a read is a save; a read queued after the list was requested is newer.
 				if (entry.busy && !(entry.reading > 0 && entry.reading <= requestedAt)) continue;
 				entry.busy = false;
 				entry.reading = 0;

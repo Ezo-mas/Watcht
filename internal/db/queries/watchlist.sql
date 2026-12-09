@@ -92,3 +92,20 @@ AND (movie_id = (SELECT movies.id FROM movies WHERE movies.tmdb_id = sqlc.arg(mo
 
 -- name: DeleteWatchlistMovie :exec
 DELETE FROM watchlist_items WHERE user_id = sqlc.arg(user_id) AND movie_id = sqlc.arg(movie_id);
+
+-- name: LookupWatchlist :many
+-- Probe the per-user membership indexes for the requested titles only.
+WITH p AS (SELECT CAST(sqlc.arg(movie_ids) AS TEXT) AS movie_ids,
+    CAST(sqlc.arg(show_ids) AS TEXT) AS show_ids,
+    CAST(sqlc.arg(user_id) AS INTEGER) AS user_id)
+SELECT w.id, w.rank, w.notes, w.added_at, CAST('movie' AS TEXT) AS kind,
+    m.tmdb_id, m.title, m.poster_path, CAST(COALESCE(m.release_date, '') AS TEXT) AS release_date, m.vote_average
+FROM p
+CROSS JOIN movies AS m ON m.tmdb_id IN (SELECT value FROM json_each(p.movie_ids))
+CROSS JOIN watchlist_items AS w ON w.movie_id = m.id AND w.user_id = p.user_id
+UNION ALL
+SELECT w.id, w.rank, w.notes, w.added_at, 'show',
+    s.tmdb_id, s.name, s.poster_path, COALESCE(s.first_air_date, ''), s.vote_average
+FROM p
+CROSS JOIN shows AS s ON s.tmdb_id IN (SELECT value FROM json_each(p.show_ids))
+CROSS JOIN watchlist_items AS w ON w.show_id = s.id AND w.user_id = p.user_id;

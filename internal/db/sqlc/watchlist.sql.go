@@ -267,6 +267,77 @@ func (q *Queries) ListWatchlistRanks(ctx context.Context, userID int64) ([]ListW
 	return items, nil
 }
 
+const lookupWatchlist = `-- name: LookupWatchlist :many
+WITH p AS (SELECT CAST(?1 AS TEXT) AS movie_ids,
+    CAST(?2 AS TEXT) AS show_ids,
+    CAST(?3 AS INTEGER) AS user_id)
+SELECT w.id, w.rank, w.notes, w.added_at, CAST('movie' AS TEXT) AS kind,
+    m.tmdb_id, m.title, m.poster_path, CAST(COALESCE(m.release_date, '') AS TEXT) AS release_date, m.vote_average
+FROM p
+CROSS JOIN movies AS m ON m.tmdb_id IN (SELECT value FROM json_each(p.movie_ids))
+CROSS JOIN watchlist_items AS w ON w.movie_id = m.id AND w.user_id = p.user_id
+UNION ALL
+SELECT w.id, w.rank, w.notes, w.added_at, 'show',
+    s.tmdb_id, s.name, s.poster_path, COALESCE(s.first_air_date, ''), s.vote_average
+FROM p
+CROSS JOIN shows AS s ON s.tmdb_id IN (SELECT value FROM json_each(p.show_ids))
+CROSS JOIN watchlist_items AS w ON w.show_id = s.id AND w.user_id = p.user_id
+`
+
+type LookupWatchlistParams struct {
+	MovieIds string
+	ShowIds  string
+	UserID   int64
+}
+
+type LookupWatchlistRow struct {
+	ID          int64
+	Rank        int64
+	Notes       string
+	AddedAt     string
+	Kind        string
+	TmdbID      int64
+	Title       string
+	PosterPath  string
+	ReleaseDate string
+	VoteAverage float64
+}
+
+// Probe the per-user membership indexes for the requested titles only.
+func (q *Queries) LookupWatchlist(ctx context.Context, arg LookupWatchlistParams) ([]LookupWatchlistRow, error) {
+	rows, err := q.db.QueryContext(ctx, lookupWatchlist, arg.MovieIds, arg.ShowIds, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LookupWatchlistRow{}
+	for rows.Next() {
+		var i LookupWatchlistRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Rank,
+			&i.Notes,
+			&i.AddedAt,
+			&i.Kind,
+			&i.TmdbID,
+			&i.Title,
+			&i.PosterPath,
+			&i.ReleaseDate,
+			&i.VoteAverage,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const maxWatchlistRank = `-- name: MaxWatchlistRank :one
 SELECT CAST(COALESCE(MAX(rank), 0) AS INTEGER) FROM watchlist_items
 WHERE user_id = ?1

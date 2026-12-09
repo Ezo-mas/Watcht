@@ -1,8 +1,14 @@
 import { getContext, setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { removeWatchlistItem, saveWatchlistItem, watchlistItem } from './api/watchlist';
+import {
+	lookupWatchlist,
+	removeWatchlistItem,
+	saveWatchlistItem,
+	watchlistItem
+} from './api/watchlist';
 import type { WatchlistItem, WatchlistKind } from './api/types';
 import { errorMessage } from './errors';
+import { createLookupBatch } from './lookup-batch';
 
 interface Entry {
 	item: WatchlistItem | null;
@@ -27,6 +33,15 @@ export function createWatchlistState() {
 	let generation = $state(0);
 	let entries = $state<Record<string, Entry>>({});
 	const loads = new SvelteMap<string, Promise<void>>();
+	function newBatch() {
+		const account = generation;
+		return createLookupBatch<WatchlistKind, WatchlistItem | null>(async (targets) => {
+			if (account !== generation) return targets.map(() => null);
+			const result = await lookupWatchlist(targets);
+			return targets.map((target) => result[`${target.kind}s`][target.id]);
+		});
+	}
+	let lookup = newBatch();
 	const keyOf = (kind: WatchlistKind, id: number) => `${kind}:${id}`;
 
 	function ensure(kind: WatchlistKind, id: number): Entry {
@@ -42,13 +57,13 @@ export function createWatchlistState() {
 		entry.stamp = ++clock;
 	}
 	/** Applies the server's answer unless the account or the title changed meanwhile. */
-	async function read(kind: WatchlistKind, id: number) {
+	async function read(kind: WatchlistKind, id: number, request = watchlistItem) {
 		const entry = ensure(kind, id);
 		const account = generation;
 		const requestedAt = clock;
 		entry.error = '';
 		try {
-			const item = await watchlistItem(kind, id);
+			const item = await request(kind, id);
 			if (account === generation && entry.stamp <= requestedAt) commit(entry, item);
 		} catch (e) {
 			if (account === generation && entry.stamp <= requestedAt) {
@@ -98,6 +113,7 @@ export function createWatchlistState() {
 			if (owner === userID) return;
 			owner = userID;
 			generation++;
+			lookup = newBatch();
 			entries = {};
 			loads.clear();
 		},
@@ -114,7 +130,7 @@ export function createWatchlistState() {
 			const current = loads.get(key);
 			if (current) return current;
 			if (ensure(kind, id).ready && !retry) return Promise.resolve();
-			const request = read(kind, id)
+			const request = read(kind, id, lookup)
 				.catch(() => {})
 				.finally(() => {
 					if (loads.get(key) === request) loads.delete(key);

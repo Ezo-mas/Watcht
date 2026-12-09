@@ -293,6 +293,76 @@ func (q *Queries) ListRatings(ctx context.Context, arg ListRatingsParams) ([]Lis
 	return items, nil
 }
 
+const lookupRatings = `-- name: LookupRatings :many
+WITH p AS (SELECT CAST(?1 AS TEXT) AS movie_ids,
+    CAST(?2 AS TEXT) AS show_ids,
+    CAST(?3 AS TEXT) AS episode_ids,
+    CAST(?4 AS INTEGER) AS user_id)
+SELECT CAST('movie' AS TEXT) AS kind, m.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN movies AS m ON m.tmdb_id IN (SELECT value FROM json_each(p.movie_ids))
+CROSS JOIN ratings AS r ON r.movie_id = m.id AND r.user_id = p.user_id
+UNION ALL
+SELECT 'show', s.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN shows AS s ON s.tmdb_id IN (SELECT value FROM json_each(p.show_ids))
+CROSS JOIN ratings AS r ON r.show_id = s.id AND r.user_id = p.user_id
+UNION ALL
+SELECT 'episode', e.tmdb_id, r.value, r.rated_at
+FROM p
+CROSS JOIN episodes AS e ON e.tmdb_id IN (SELECT value FROM json_each(p.episode_ids))
+CROSS JOIN ratings AS r ON r.episode_id = e.id AND r.user_id = p.user_id
+`
+
+type LookupRatingsParams struct {
+	MovieIds   string
+	ShowIds    string
+	EpisodeIds string
+	UserID     int64
+}
+
+type LookupRatingsRow struct {
+	Kind    string
+	TmdbID  int64
+	Value   int64
+	RatedAt string
+}
+
+// JSON arrays avoid sqlc.slice's SQLite binding issue with reused parameters.
+// Read from the ID lists first, then probe the per-user rating indexes.
+func (q *Queries) LookupRatings(ctx context.Context, arg LookupRatingsParams) ([]LookupRatingsRow, error) {
+	rows, err := q.db.QueryContext(ctx, lookupRatings,
+		arg.MovieIds,
+		arg.ShowIds,
+		arg.EpisodeIds,
+		arg.UserID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LookupRatingsRow{}
+	for rows.Next() {
+		var i LookupRatingsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.TmdbID,
+			&i.Value,
+			&i.RatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateRating = `-- name: UpdateRating :exec
 UPDATE ratings
 SET value = ?1, rated_at = ?2, payload = NULL
