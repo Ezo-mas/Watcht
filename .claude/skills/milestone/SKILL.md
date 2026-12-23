@@ -51,8 +51,11 @@ created from an up-to-date `main`. Never work on `main` directly.
 
 ## 5. Review
 
-1. Run the `watcht-reviewer` agent on the branch diff with a brief that
-   names the milestone, the slice, and its goal.
+1. Get an independent review of the branch diff with a brief that names
+   the milestone, the slice, and its goal. Prefer `agent-task` with
+   `codex:review` or `agy:review` in `ro` mode, and have the reviewer
+   follow `.claude/agents/reviewer.md`. If neither is available, run the
+   `watcht-reviewer` agent.
 2. Fix blockers. For each risk or note, either fix it or say why not.
 3. If the change touches anything in `SECURITY.md`'s list, run
    `/security-review` (or say it still needs running).
@@ -71,7 +74,8 @@ In the same change:
 
 ## 7. Report
 
-Don't commit or push unless the user asks. Report:
+Apart from the recorded fixtures, don't commit or push unless the user
+asks. Report:
 
 - What the slice does and how it maps to the milestone's "Done when"
 - Files changed, grouped by area (generated code listed separately)

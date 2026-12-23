@@ -18,7 +18,8 @@ milestone and its relevant decision record before starting.
 ## Behavior rules
 
 - **Never commit or push unless the user explicitly asks.** Leave changes
-  in the working tree and report what changed.
+  in the working tree and report what changed. The one exception is the
+  fixture commit the `record-fixture` skill makes on the slice branch.
 - **Follow the plan.** `docs/rewrite-plan.md` records decisions the
   maintainer has already made (stack, schema conventions, sync rules,
   migration policy, milestones). If a task seems to need a different
@@ -107,7 +108,7 @@ imports go through the `jobs` table and a background worker.
 - **`watcht-builder`**: well-scoped implementation pieces with a clear brief.
 - **`watcht-designer`**: UI layout, styling, and visual checks in `web/`.
 - **`watcht-reviewer`**: independent review before reporting a milestone
-  slice done.
+  slice done, when no Codex or agy reviewer is available.
 
 ## Non-negotiables (summary; details in architecture.md)
 
